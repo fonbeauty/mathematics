@@ -1,0 +1,108 @@
+"""Загрузка и валидация конфига тренажёра."""
+
+import os
+from dataclasses import dataclass
+
+import yaml
+
+DEFAULT_CONFIG_PATH = "config.yaml"
+CONFIG_PATH_ENV_VAR = "TRAINER_CONFIG_PATH"
+
+VALID_OPERATIONS = {"+", "-", "*", "/"}
+
+
+class ConfigError(Exception):
+    """Ошибка структуры или значений конфига."""
+
+
+@dataclass(frozen=True)
+class SessionConfig:
+    length: int
+
+
+@dataclass(frozen=True)
+class LevelConfig:
+    name: str
+    operations: tuple[str, ...]
+    min_operand: int
+    max_operand: int
+
+
+@dataclass(frozen=True)
+class Config:
+    session: SessionConfig
+    levels: dict[str, LevelConfig]
+    active_level: str
+
+
+def config_path() -> str:
+    return os.environ.get(CONFIG_PATH_ENV_VAR, DEFAULT_CONFIG_PATH)
+
+
+def load_config(path: str) -> Config:
+    try:
+        with open(path, encoding="utf-8") as f:
+            raw = yaml.safe_load(f)
+    except FileNotFoundError as e:
+        raise ConfigError(f"Конфиг не найден: {path}") from e
+    except yaml.YAMLError as e:
+        raise ConfigError(f"Конфиг {path} не является корректным YAML: {e}") from e
+
+    if not isinstance(raw, dict):
+        raise ConfigError(f"Конфиг {path} должен быть словарём с ключами session, levels, active_level")
+
+    session = _load_session(raw.get("session"), path)
+    levels = _load_levels(raw.get("levels"), path)
+    active_level = raw.get("active_level")
+    if active_level not in levels:
+        raise ConfigError(
+            f"Конфиг {path}: active_level = {active_level!r} не входит в уровни {sorted(levels)}"
+        )
+    return Config(session=session, levels=levels, active_level=active_level)
+
+
+def _load_session(raw, path: str) -> SessionConfig:
+    if not isinstance(raw, dict) or "length" not in raw:
+        raise ConfigError(f"Конфиг {path}: секция session должна содержать length")
+    length = raw["length"]
+    if not isinstance(length, int) or isinstance(length, bool) or length < 1:
+        raise ConfigError(f"Конфиг {path}: session.length должен быть целым числом >= 1, получено {length!r}")
+    return SessionConfig(length=length)
+
+
+def _load_levels(raw, path: str) -> dict[str, LevelConfig]:
+    if not isinstance(raw, dict) or not raw:
+        raise ConfigError(f"Конфиг {path}: секция levels должна быть непустым словарём уровней")
+    levels = {}
+    for name, level in raw.items():
+        levels[name] = _load_level(name, level, path)
+    return levels
+
+
+def _load_level(name, raw, path: str) -> LevelConfig:
+    if not isinstance(raw, dict):
+        raise ConfigError(f"Конфиг {path}: уровень {name!r} должен быть словарём")
+    operations = raw.get("operations")
+    if not isinstance(operations, list) or not operations:
+        raise ConfigError(f"Конфиг {path}: уровень {name!r}: operations должен быть непустым списком")
+    for op in operations:
+        if op not in VALID_OPERATIONS:
+            raise ConfigError(
+                f"Конфиг {path}: уровень {name!r}: неизвестная операция {op!r}, "
+                f"допустимы {sorted(VALID_OPERATIONS)}"
+            )
+    min_operand = raw.get("min_operand")
+    max_operand = raw.get("max_operand")
+    for label, value in (("min_operand", min_operand), ("max_operand", max_operand)):
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise ConfigError(f"Конфиг {path}: уровень {name!r}: {label} должен быть целым числом")
+    if min_operand > max_operand:
+        raise ConfigError(
+            f"Конфиг {path}: уровень {name!r}: min_operand ({min_operand}) > max_operand ({max_operand})"
+        )
+    return LevelConfig(
+        name=name,
+        operations=tuple(operations),
+        min_operand=min_operand,
+        max_operand=max_operand,
+    )

@@ -1,0 +1,92 @@
+# Математический тренажёр
+
+Сайт-тренажёр устного счёта для ребёнка: сессии из простых арифметических примеров
+(четыре действия с натуральными числами), мгновенная проверка каждого ответа и итог
+в конце сессии. Без регистрации и хранения данных.
+
+## Запуск
+
+```bash
+# зависимости (Windows, venv уже создан)
+.venv\Scripts\python -m pip install -r requirements.txt
+
+# сервер
+.venv\Scripts\python -m uvicorn trainer.app:app --host 0.0.0.0 --port 8000
+```
+
+Страница тренажёра: `http://<адрес-сервера>:8000/`
+
+## Конфиг
+
+Сложность и формат сессии задаются `config.yaml` в корне проекта
+(путь можно переопределить переменной окружения `TRAINER_CONFIG_PATH`).
+После правки конфига нужен перезапуск сервера.
+
+```yaml
+session:
+  length: 15            # примеров в сессии
+levels:
+  easy:                 # имя уровня — произвольное
+    operations: ["+", "-"]   # допустимы + - * /
+    min_operand: 10          # нижняя граница операндов
+    max_operand: 99          # верхняя граница операндов
+  normal:
+    operations: ["+", "-", "*", "/"]
+    min_operand: 2
+    max_operand: 1000
+active_level: easy       # какой уровень активен
+```
+
+Гарантии генерации: вычитание без отрицательного результата,
+деление только нацело с делителем больше 1.
+
+## Структура
+
+```
+config.yaml              # сложность и длина сессии
+trainer/
+  config.py              # загрузка и валидация конфига (fail-fast при старте)
+  generator.py           # генерация примеров и сессии
+  app.py                 # FastAPI: POST /api/session, GET /
+  static/index.html      # страница тренажёра (логика проверки — на клиенте)
+tests/                   # pytest: конфиг, генератор, API
+requirements.txt         # зафиксированные зависимости
+```
+
+## Тесты
+
+```bash
+.venv\Scripts\python -m pytest -q
+```
+
+## Развёртывание на VPS
+
+VPS: 171.22.180.180, рядом уже работает Foundry VTT на порту 30000 — тренажёр ставится
+рядом, напрямую на порту 8000, без nginx и HTTPS. Способ доставки кода — git.
+
+```bash
+# 1. Код на сервере
+git clone <url-репозитория> /opt/math-trainer
+cd /opt/math-trainer
+
+# 2. Окружение
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+
+# 3. Проверить, что порт 8000 свободен (Foundry занял 30000, 8000 должен молчать)
+ss -tlnp | grep :8000 || echo "порт 8000 свободен"
+
+# 4. Сервис
+cp deploy/math-trainer.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now math-trainer
+systemctl status math-trainer        # должно быть active (running)
+
+# 5. Firewall (если активен ufw)
+ufw allow 8000/tcp
+```
+
+Проверка снаружи: `curl http://171.22.180.180:8000/` → 200, страница открывается в браузере.
+
+Обновление кода на сервере: `cd /opt/math-trainer && git pull && systemctl restart math-trainer`.
+См. также `openspec/changes/deploy-vps/design.md` (решения D1–D4).

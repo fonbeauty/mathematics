@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Математический тренажёр</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+  body { font-family: Arial, sans-serif; background: #f0f4f8; margin: 0; }
+  .card {
+    max-width: 480px; margin: 40px auto; background: #fff; border-radius: 12px;
+    padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,.1); text-align: center;
+  }
+  h1 { font-size: 24px; color: #2c3e50; }
+  #exercise { font-size: 40px; font-weight: bold; color: #2c3e50; margin: 24px 0; }
+  #progress { color: #7f8c8d; margin-bottom: 16px; }
+  #answer {
+    font-size: 28px; width: 140px; text-align: center; padding: 8px;
+    border: 2px solid #bdc3c7; border-radius: 8px;
+  }
+  button {
+    font-size: 20px; padding: 10px 28px; margin: 12px 8px; border: none;
+    border-radius: 8px; background: #3498db; color: #fff; cursor: pointer;
+  }
+  button:hover { background: #2980b9; }
+  #check-btn { background: #2ecc71; }
+  #check-btn:hover { background: #27ae60; }
+  #feedback { font-size: 22px; margin: 16px 0; min-height: 30px; }
+  .correct { color: #27ae60; }
+  .wrong { color: #e74c3c; }
+  #summary { font-size: 28px; color: #2c3e50; margin: 24px 0; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Математический тренажёр</h1>
+
+  <div id="start-screen">
+    <p>Реши все примеры сессии. Удачи!</p>
+    <button id="start-btn">Начать сессию</button>
+  </div>
+
+  <div id="session-screen" class="hidden">
+    <div id="progress">1 из 15</div>
+    <div id="exercise"></div>
+    <input id="answer" type="text" inputmode="numeric" autocomplete="off">
+    <div>
+      <button id="check-btn">Проверить</button>
+      <button id="next-btn" class="hidden">Дальше</button>
+    </div>
+    <div id="feedback"></div>
+  </div>
+
+  <div id="summary-screen" class="hidden">
+    <div id="summary"></div>
+    <button id="restart-btn">Новая сессия</button>
+  </div>
+</div>
+
+<script>
+const startScreen = document.getElementById('start-screen');
+const sessionScreen = document.getElementById('session-screen');
+const summaryScreen = document.getElementById('summary-screen');
+const progressEl = document.getElementById('progress');
+const exerciseEl = document.getElementById('exercise');
+const answerEl = document.getElementById('answer');
+const feedbackEl = document.getElementById('feedback');
+const checkBtn = document.getElementById('check-btn');
+const nextBtn = document.getElementById('next-btn');
+const summaryEl = document.getElementById('summary');
+
+let exercises = [];
+let current = 0;
+let correctCount = 0;
+let checked = false;
+
+function show(screen) {
+  for (const s of [startScreen, sessionScreen, summaryScreen]) {
+    s.classList.add('hidden');
+  }
+  screen.classList.remove('hidden');
+}
+
+async function startSession() {
+  const response = await fetch('/api/session', { method: 'POST' });
+  const data = await response.json();
+  exercises = data.exercises;
+  current = 0;
+  correctCount = 0;
+  show(sessionScreen);
+  renderExercise();
+}
+
+function renderExercise() {
+  checked = false;
+  progressEl.textContent = `${current + 1} из ${exercises.length}`;
+  exerciseEl.textContent = exercises[current].text;
+  answerEl.value = '';
+  feedbackEl.textContent = '';
+  feedbackEl.className = '';
+  answerEl.disabled = false;
+  checkBtn.classList.remove('hidden');
+  nextBtn.classList.add('hidden');
+  answerEl.focus();
+}
+
+function checkAnswer() {
+  if (checked) return;
+  const raw = answerEl.value.trim();
+  if (raw === '' || !/^-?\d+$/.test(raw)) {
+    feedbackEl.textContent = 'Введите число';
+    feedbackEl.className = 'wrong';
+    return;
+  }
+  checked = true;
+  const expected = exercises[current].answer;
+  if (Number(raw) === expected) {
+    correctCount++;
+    feedbackEl.textContent = 'Верно!';
+    feedbackEl.className = 'correct';
+  } else {
+    feedbackEl.textContent = `Неверно. Правильный ответ: ${expected}`;
+    feedbackEl.className = 'wrong';
+  }
+  answerEl.disabled = true;
+  checkBtn.classList.add('hidden');
+  nextBtn.classList.remove('hidden');
+  // фокус откладывается, чтобы то же нажатие Enter не активировало «Дальше»
+  setTimeout(() => nextBtn.focus(), 0);
+}
+
+function nextExercise() {
+  current++;
+  if (current < exercises.length) {
+    renderExercise();
+  } else {
+    summaryEl.textContent = `${correctCount} из ${exercises.length} верно`;
+    show(summaryScreen);
+  }
+}
+
+document.getElementById('start-btn').addEventListener('click', startSession);
+checkBtn.addEventListener('click', checkAnswer);
+nextBtn.addEventListener('click', nextExercise);
+document.getElementById('restart-btn').addEventListener('click', startSession);
+answerEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') (checked ? nextExercise() : checkAnswer());
+});
+</script>
+</body>
+</html>

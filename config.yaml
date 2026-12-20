@@ -1,0 +1,12 @@
+session:
+  length: 15
+levels:
+  easy:
+    operations: ["+", "-"]
+    min_operand: 10
+    max_operand: 99
+  normal:
+    operations: ["+", "-", "*", "/"]
+    min_operand: 2
+    max_operand: 1000
+active_level: easy
