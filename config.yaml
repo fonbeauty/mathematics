@@ -8,5 +8,5 @@ levels:
   normal:
     operations: ["+", "-", "*", "/"]
     min_operand: 2
-    max_operand: 1000
-active_level: easy
+    max_operand: 100
+active_level: normal
