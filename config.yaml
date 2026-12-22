@@ -1,5 +1,6 @@
 session:
   length: 15
+  table_length: 15
 levels:
   easy:
     operations: ["+", "-"]

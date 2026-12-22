@@ -52,7 +52,7 @@ def generate_table_session(config: Config, rng: random.Random | None = None) -> 
         for a in range(TABLE_MIN_FACTOR, TABLE_MAX_FACTOR + 1)
         for b in range(a, TABLE_MAX_FACTOR + 1)
     ]
-    length = config.session.length
+    length = config.session.table_length
     if length <= len(pool):
         chosen = rng.sample(pool, length)
     else:

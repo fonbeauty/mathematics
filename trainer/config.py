@@ -18,6 +18,7 @@ class ConfigError(Exception):
 @dataclass(frozen=True)
 class SessionConfig:
     length: int
+    table_length: int
 
 
 @dataclass(frozen=True)
@@ -63,11 +64,14 @@ def load_config(path: str) -> Config:
 
 def _load_session(raw, path: str) -> SessionConfig:
     if not isinstance(raw, dict) or "length" not in raw:
-        raise ConfigError(f"Конфиг {path}: секция session должна содержать length")
+        raise ConfigError(f"Конфиг {path}: секция session должна содержать length и table_length")
     length = raw["length"]
     if not isinstance(length, int) or isinstance(length, bool) or length < 1:
         raise ConfigError(f"Конфиг {path}: session.length должен быть целым числом >= 1, получено {length!r}")
-    return SessionConfig(length=length)
+    table_length = raw.get("table_length")
+    if not isinstance(table_length, int) or isinstance(table_length, bool) or table_length < 1:
+        raise ConfigError(f"Конфиг {path}: session.table_length должен быть целым числом >= 1, получено {table_length!r}")
+    return SessionConfig(length=length, table_length=table_length)
 
 
 def _load_levels(raw, path: str) -> dict[str, LevelConfig]:

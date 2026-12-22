@@ -31,8 +31,8 @@ def test_session_in_multiplication_mode_returns_table_exercises(client):
     assert response.status_code == 200
     data = response.json()
     config = load_config(config_path())
-    assert data["length"] == config.session.length
-    assert len(data["exercises"]) == config.session.length
+    assert data["length"] == config.session.table_length
+    assert len(data["exercises"]) == config.session.table_length
     seen_pairs = set()
     for ex in data["exercises"]:
         a, op, b = ex["text"].split(" ")

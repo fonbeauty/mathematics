@@ -32,11 +32,13 @@ def start_session(mode: Literal["multiplication"] | None = None) -> JSONResponse
     config = get_config()
     if mode == "multiplication":
         exercises = generate_table_session(config)
+        length = config.session.table_length
     else:
         exercises = generate_session(config)
+        length = config.session.length
     return JSONResponse(
         {
-            "length": config.session.length,
+            "length": length,
             "exercises": [
                 {"text": ex.text, "answer": ex.answer} for ex in exercises
             ],

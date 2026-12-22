@@ -29,7 +29,8 @@
 
 ```yaml
 session:
-  length: 15            # примеров в сессии
+  length: 15            # примеров в обычной сессии
+  table_length: 15      # примеров в сессии таблицы умножения
 levels:
   easy:                 # имя уровня — произвольное
     operations: ["+", "-"]   # допустимы + - * /
@@ -115,5 +116,22 @@ ufw allow 8000/tcp
 
 Проверка снаружи: `curl http://<адрес-сервера>:8000/` → 200, страница открывается в браузере.
 
-Обновление кода на сервере: `cd /opt/math-trainer && git pull && systemctl restart math-trainer`.
+## Обновление на сервере
+
+```bash
+# 1. Забрать код и конфиг (config.yaml — часть репо, приезжает вместе с кодом)
+cd /opt/math-trainer && git pull
+
+# 2. Перезапустить сервис — рестарт обязателен: конфиг читается при старте,
+#    обязательные параметры (например session.table_length) проверяются при запуске
+systemctl restart math-trainer
+
+# 3. Проверить
+systemctl status math-trainer                # должно быть active (running)
+curl -s http://127.0.0.1:8000/ -o /dev/null -w "%{http_code}\n"   # 200
+```
+
+Если сервис не поднялся (например, конфиг не прошёл валидацию при старте) — смотреть
+журнал: `journalctl -u math-trainer -n 20`.
+
 См. также `openspec/changes/archive/2026-12-21-deploy-vps/design.md` (решения D1–D4).
