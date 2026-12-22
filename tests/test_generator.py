@@ -2,7 +2,7 @@ import random
 import re
 
 from trainer.config import Config, LevelConfig, SessionConfig
-from trainer.generator import generate_exercise, generate_session
+from trainer.generator import generate_exercise, generate_session, generate_table_session
 
 EASY = LevelConfig(name="easy", operations=("+", "-"), min_operand=10, max_operand=99)
 NORMAL = LevelConfig(
@@ -71,3 +71,46 @@ def test_session_follows_config_length_change():
         session=SessionConfig(length=5), levels={"easy": EASY}, active_level="easy"
     )
     assert len(generate_session(config, random.Random(0))) == 5
+
+
+def test_table_session_factors_range_answers_and_unique_pairs():
+    rng = random.Random(11)
+    config = Config(
+        session=SessionConfig(length=15), levels={"easy": EASY}, active_level="easy"
+    )
+    exercises = generate_table_session(config, rng)
+    assert len(exercises) == 15
+    seen = set()
+    for ex in exercises:
+        a, op, b = re.split(r"\s+", ex.text)
+        assert op == "×"
+        assert 2 <= int(a) <= 9 and 2 <= int(b) <= 9
+        assert ex.answer == int(a) * int(b)
+        pair = frozenset((int(a), int(b)))
+        assert pair not in seen  # пары множителей не повторяются
+        seen.add(pair)
+
+
+def test_table_session_refills_after_pool_exhausted():
+    rng = random.Random(5)
+    config = Config(
+        session=SessionConfig(length=50), levels={"easy": EASY}, active_level="easy"
+    )
+    exercises = generate_table_session(config, rng)
+    assert len(exercises) == 50
+    for ex in exercises:
+        a, op, b = re.split(r"\s+", ex.text)
+        assert op == "×"
+        assert 2 <= int(a) <= 9 and 2 <= int(b) <= 9
+        assert ex.answer == int(a) * int(b)
+
+
+def test_table_session_independent_of_active_level():
+    rng = random.Random(9)
+    config = Config(
+        session=SessionConfig(length=15), levels={"normal": NORMAL}, active_level="normal"
+    )
+    for ex in generate_table_session(config, rng):
+        a, op, b = re.split(r"\s+", ex.text)
+        assert op == "×"
+        assert 2 <= int(a) <= 9 and 2 <= int(b) <= 9

@@ -1,6 +1,7 @@
 """FastAPI-приложение тренажёра."""
 
 from pathlib import Path
+from typing import Literal
 
 from contextlib import asynccontextmanager
 
@@ -8,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from trainer.config import config_path, load_config
-from trainer.generator import generate_session
+from trainer.generator import generate_session, generate_table_session
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -27,9 +28,12 @@ def get_config():
 
 
 @app.post("/api/session")
-def start_session() -> JSONResponse:
+def start_session(mode: Literal["multiplication"] | None = None) -> JSONResponse:
     config = get_config()
-    exercises = generate_session(config)
+    if mode == "multiplication":
+        exercises = generate_table_session(config)
+    else:
+        exercises = generate_session(config)
     return JSONResponse(
         {
             "length": config.session.length,

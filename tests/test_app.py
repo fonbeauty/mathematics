@@ -25,6 +25,31 @@ def test_start_session_returns_length_exercises_with_int_answers(client):
         assert isinstance(ex["answer"], int)
 
 
+def test_session_in_multiplication_mode_returns_table_exercises(client):
+    response = client.post("/api/session?mode=multiplication")
+
+    assert response.status_code == 200
+    data = response.json()
+    config = load_config(config_path())
+    assert data["length"] == config.session.length
+    assert len(data["exercises"]) == config.session.length
+    seen_pairs = set()
+    for ex in data["exercises"]:
+        a, op, b = ex["text"].split(" ")
+        assert op == "×"
+        assert 2 <= int(a) <= 9 and 2 <= int(b) <= 9
+        assert ex["answer"] == int(a) * int(b)
+        pair = frozenset((int(a), int(b)))
+        assert pair not in seen_pairs  # пары множителей не повторяются
+        seen_pairs.add(pair)
+
+
+def test_session_rejects_unknown_mode(client):
+    response = client.post("/api/session?mode=division")
+
+    assert response.status_code == 422
+
+
 def test_index_returns_html(client):
     response = client.get("/")
 

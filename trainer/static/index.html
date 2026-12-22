@@ -12,6 +12,7 @@
     padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,.1); text-align: center;
   }
   h1 { font-size: 24px; color: #2c3e50; }
+  #mode-label { color: #7f8c8d; margin-bottom: 8px; }
   #exercise { font-size: 40px; font-weight: bold; color: #2c3e50; margin: 24px 0; }
   #progress { color: #7f8c8d; margin-bottom: 16px; }
   #answer {
@@ -35,13 +36,9 @@
 <body>
 <div class="card">
   <h1>Математический тренажёр</h1>
+  <div id="mode-label">Основной режим</div>
 
-  <div id="start-screen">
-    <p>Реши все примеры сессии. Удачи!</p>
-    <button id="start-btn">Начать сессию</button>
-  </div>
-
-  <div id="session-screen" class="hidden">
+  <div id="session-screen">
     <div id="progress">1 из 15</div>
     <div id="exercise"></div>
     <input id="answer" type="text" inputmode="numeric" autocomplete="off">
@@ -56,10 +53,14 @@
     <div id="summary"></div>
     <button id="restart-btn">Новая сессия</button>
   </div>
+
+  <div id="mode-bar">
+    <button id="table-btn">Таблица умножения</button>
+    <button id="main-btn" class="hidden">Основной режим</button>
+  </div>
 </div>
 
 <script>
-const startScreen = document.getElementById('start-screen');
 const sessionScreen = document.getElementById('session-screen');
 const summaryScreen = document.getElementById('summary-screen');
 const progressEl = document.getElementById('progress');
@@ -69,21 +70,35 @@ const feedbackEl = document.getElementById('feedback');
 const checkBtn = document.getElementById('check-btn');
 const nextBtn = document.getElementById('next-btn');
 const summaryEl = document.getElementById('summary');
+const tableBtn = document.getElementById('table-btn');
+const mainBtn = document.getElementById('main-btn');
+const modeLabel = document.getElementById('mode-label');
 
 let exercises = [];
 let current = 0;
 let correctCount = 0;
 let checked = false;
+let currentMode = '';
 
 function show(screen) {
-  for (const s of [startScreen, sessionScreen, summaryScreen]) {
+  for (const s of [sessionScreen, summaryScreen]) {
     s.classList.add('hidden');
   }
   screen.classList.remove('hidden');
 }
 
-async function startSession() {
-  const response = await fetch('/api/session', { method: 'POST' });
+function renderModeBar() {
+  const inTableMode = currentMode === 'multiplication';
+  tableBtn.classList.toggle('hidden', inTableMode);
+  mainBtn.classList.toggle('hidden', !inTableMode);
+  modeLabel.textContent = inTableMode ? 'Таблица умножения' : 'Основной режим';
+}
+
+async function startSession(mode) {
+  currentMode = mode;
+  renderModeBar();
+  const query = mode ? `?mode=${mode}` : '';
+  const response = await fetch(`/api/session${query}`, { method: 'POST' });
   const data = await response.json();
   exercises = data.exercises;
   current = 0;
@@ -140,13 +155,16 @@ function nextExercise() {
   }
 }
 
-document.getElementById('start-btn').addEventListener('click', startSession);
+tableBtn.addEventListener('click', () => startSession('multiplication'));
+mainBtn.addEventListener('click', () => startSession(''));
 checkBtn.addEventListener('click', checkAnswer);
 nextBtn.addEventListener('click', nextExercise);
-document.getElementById('restart-btn').addEventListener('click', startSession);
+document.getElementById('restart-btn').addEventListener('click', () => startSession(currentMode));
 answerEl.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') (checked ? nextExercise() : checkAnswer());
 });
+
+startSession('');
 </script>
 </body>
 </html>
