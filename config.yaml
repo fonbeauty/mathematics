@@ -1,11 +1,13 @@
 session:
-  length: 15
-  table_length: 15
+  length: 20
+  table_length: 20
+  fast_length: 20
+  fast_addsub_max: 200
 levels:
   easy:
     operations: ["+", "-"]
     min_operand: 10
-    max_operand: 99
+    max_operand: 100
   normal:
     operations: ["+", "-", "*", "/"]
     min_operand: 2

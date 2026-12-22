@@ -19,6 +19,8 @@ class ConfigError(Exception):
 class SessionConfig:
     length: int
     table_length: int
+    fast_length: int
+    fast_addsub_max: int
 
 
 @dataclass(frozen=True)
@@ -64,14 +66,27 @@ def load_config(path: str) -> Config:
 
 def _load_session(raw, path: str) -> SessionConfig:
     if not isinstance(raw, dict) or "length" not in raw:
-        raise ConfigError(f"Конфиг {path}: секция session должна содержать length и table_length")
+        raise ConfigError(
+            f"Конфиг {path}: секция session должна содержать length, table_length, fast_length и fast_addsub_max"
+        )
     length = raw["length"]
     if not isinstance(length, int) or isinstance(length, bool) or length < 1:
         raise ConfigError(f"Конфиг {path}: session.length должен быть целым числом >= 1, получено {length!r}")
     table_length = raw.get("table_length")
     if not isinstance(table_length, int) or isinstance(table_length, bool) or table_length < 1:
         raise ConfigError(f"Конфиг {path}: session.table_length должен быть целым числом >= 1, получено {table_length!r}")
-    return SessionConfig(length=length, table_length=table_length)
+    fast_length = raw.get("fast_length")
+    if not isinstance(fast_length, int) or isinstance(fast_length, bool) or fast_length < 1:
+        raise ConfigError(f"Конфиг {path}: session.fast_length должен быть целым числом >= 1, получено {fast_length!r}")
+    fast_addsub_max = raw.get("fast_addsub_max")
+    if not isinstance(fast_addsub_max, int) or isinstance(fast_addsub_max, bool) or fast_addsub_max < 2:
+        raise ConfigError(f"Конфиг {path}: session.fast_addsub_max должен быть целым числом >= 2, получено {fast_addsub_max!r}")
+    return SessionConfig(
+        length=length,
+        table_length=table_length,
+        fast_length=fast_length,
+        fast_addsub_max=fast_addsub_max,
+    )
 
 
 def _load_levels(raw, path: str) -> dict[str, LevelConfig]:

@@ -44,6 +44,31 @@ def test_session_in_multiplication_mode_returns_table_exercises(client):
         seen_pairs.add(pair)
 
 
+def test_session_in_fast_mode_returns_fast_exercises(client):
+    response = client.post("/api/session?mode=fast")
+
+    assert response.status_code == 200
+    data = response.json()
+    config = load_config(config_path())
+    assert data["length"] == config.session.fast_length
+    assert len(data["exercises"]) == config.session.fast_length
+    ops = set()
+    for ex in data["exercises"]:
+        assert isinstance(ex["answer"], int)
+        a, op, b = ex["text"].split(" ")
+        a, b = int(a), int(b)
+        ops.add(op)
+        if op == "+":
+            assert 0 <= a <= config.session.fast_addsub_max and 0 <= b <= config.session.fast_addsub_max
+        elif op == "-":
+            assert 0 <= b <= a <= config.session.fast_addsub_max
+        elif op == "×":
+            assert 0 <= a <= 12 and 0 <= b <= 12
+        else:
+            assert 1 <= b <= 10 and 0 <= a <= 120 and ex["answer"] == a // b
+    assert ops == {"+", "-", "×", "÷"}
+
+
 def test_session_rejects_unknown_mode(client):
     response = client.post("/api/session?mode=division")
 

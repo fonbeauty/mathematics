@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from trainer.config import config_path, load_config
-from trainer.generator import generate_session, generate_table_session
+from trainer.generator import generate_fast_session, generate_session, generate_table_session
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -28,11 +28,14 @@ def get_config():
 
 
 @app.post("/api/session")
-def start_session(mode: Literal["multiplication"] | None = None) -> JSONResponse:
+def start_session(mode: Literal["multiplication", "fast"] | None = None) -> JSONResponse:
     config = get_config()
     if mode == "multiplication":
         exercises = generate_table_session(config)
         length = config.session.table_length
+    elif mode == "fast":
+        exercises = generate_fast_session(config)
+        length = config.session.fast_length
     else:
         exercises = generate_session(config)
         length = config.session.length

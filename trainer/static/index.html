@@ -24,6 +24,10 @@
     border-radius: 8px; background: #3498db; color: #fff; cursor: pointer;
   }
   button:hover { background: #2980b9; }
+  #mode-bar { display: flex; justify-content: center; gap: 6px; }
+  #mode-bar button { font-size: 14px; padding: 8px 10px; margin: 8px 0; white-space: nowrap; flex: 1 1 0; }
+  #mode-bar button.pressed { background: #21618c; box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }
+  #mode-bar button.pressed:hover { background: #21618c; }
   #check-btn { background: #2ecc71; }
   #check-btn:hover { background: #27ae60; }
   #feedback { font-size: 22px; margin: 16px 0; min-height: 30px; }
@@ -55,8 +59,9 @@
   </div>
 
   <div id="mode-bar">
+    <button id="main-btn">Основной режим</button>
     <button id="table-btn">Таблица умножения</button>
-    <button id="main-btn" class="hidden">Основной режим</button>
+    <button id="fast-btn">Устный счёт</button>
   </div>
 </div>
 
@@ -71,6 +76,7 @@ const checkBtn = document.getElementById('check-btn');
 const nextBtn = document.getElementById('next-btn');
 const summaryEl = document.getElementById('summary');
 const tableBtn = document.getElementById('table-btn');
+const fastBtn = document.getElementById('fast-btn');
 const mainBtn = document.getElementById('main-btn');
 const modeLabel = document.getElementById('mode-label');
 
@@ -87,11 +93,13 @@ function show(screen) {
   screen.classList.remove('hidden');
 }
 
+const MODE_LABELS = { '': 'Основной режим', 'multiplication': 'Таблица умножения', 'fast': 'Устный счёт' };
+
 function renderModeBar() {
-  const inTableMode = currentMode === 'multiplication';
-  tableBtn.classList.toggle('hidden', inTableMode);
-  mainBtn.classList.toggle('hidden', !inTableMode);
-  modeLabel.textContent = inTableMode ? 'Таблица умножения' : 'Основной режим';
+  mainBtn.classList.toggle('pressed', currentMode === '');
+  tableBtn.classList.toggle('pressed', currentMode === 'multiplication');
+  fastBtn.classList.toggle('pressed', currentMode === 'fast');
+  modeLabel.textContent = MODE_LABELS[currentMode];
 }
 
 async function startSession(mode) {
@@ -156,6 +164,7 @@ function nextExercise() {
 }
 
 tableBtn.addEventListener('click', () => startSession('multiplication'));
+fastBtn.addEventListener('click', () => startSession('fast'));
 mainBtn.addEventListener('click', () => startSession(''));
 checkBtn.addEventListener('click', checkAnswer);
 nextBtn.addEventListener('click', nextExercise);
