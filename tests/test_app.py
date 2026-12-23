@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from trainer.app import app
 from trainer.config import ConfigError, config_path, load_config
+from trainer.mailer import SendError
 
 
 @pytest.fixture()
@@ -97,3 +98,122 @@ def test_startup_fails_fast_on_bad_config(tmp_path, monkeypatch):
 
     with pytest.raises(ConfigError):
         load_config(config_path())
+
+
+EMAIL_CONFIG = """
+smtp:
+  host: smtp.example.com
+  port: 465
+  user: parent@example.com
+  password: app-password
+  sender: parent@example.com
+  use_ssl: true
+recipients:
+  - papa@example.com
+  - mama@example.com
+"""
+
+VALID_PAYLOAD = {
+    "name": "Ваня",
+    "mode": "multiplication",
+    "details": [
+        {"text": "7 × 8", "answered": 54, "expected": 56, "ok": False},
+        {"text": "6 × 7", "answered": 42, "expected": 42, "ok": True},
+    ],
+}
+
+
+@pytest.fixture()
+def email_config_file(tmp_path):
+    path = tmp_path / "email-config.yaml"
+    path.write_text(EMAIL_CONFIG, encoding="utf-8")
+    return str(path)
+
+
+def test_results_sent(client, email_config_file, monkeypatch):
+    monkeypatch.setenv("TRAINER_EMAIL_CONFIG_PATH", email_config_file)
+    captured = {}
+
+    def fake_send(config, subject, text, html_body):
+        captured["recipients"] = config.recipients
+        captured["subject"] = subject
+        captured["text"] = text
+        captured["html"] = html_body
+
+    monkeypatch.setattr("trainer.app.send_results_email", fake_send)
+
+    response = client.post("/api/results", json=VALID_PAYLOAD)
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "sent"}
+    assert captured["recipients"] == ("papa@example.com", "mama@example.com")
+    assert captured["subject"] == "Результаты тренажёра — Ваня"
+    assert "Итог: 1 из 2 верно" in captured["text"]
+    assert "1) 7 × 8 — ответ: 54, правильно: 56 — неверно" in captured["text"]
+    assert "<table" in captured["html"]
+    assert "Итог: 1 из 2 верно" in captured["html"]
+
+
+def test_results_not_configured_without_email_config(client, tmp_path, monkeypatch):
+    monkeypatch.setenv("TRAINER_EMAIL_CONFIG_PATH", str(tmp_path / "absent.yaml"))
+
+    response = client.post("/api/results", json=VALID_PAYLOAD)
+
+    assert response.status_code == 503
+    assert "не настроена" in response.json()["detail"]
+
+
+def test_results_not_configured_with_empty_recipients(client, tmp_path, monkeypatch):
+    path = tmp_path / "email-config.yaml"
+    path.write_text(EMAIL_CONFIG.replace("  - papa@example.com\n  - mama@example.com\n", ""), encoding="utf-8")
+    monkeypatch.setenv("TRAINER_EMAIL_CONFIG_PATH", str(path))
+
+    response = client.post("/api/results", json=VALID_PAYLOAD)
+
+    assert response.status_code == 503
+    assert "не настроена" in response.json()["detail"]
+
+
+def test_results_rejects_empty_name(client, email_config_file, monkeypatch):
+    monkeypatch.setenv("TRAINER_EMAIL_CONFIG_PATH", email_config_file)
+
+    response = client.post("/api/results", json={**VALID_PAYLOAD, "name": ""})
+
+    assert response.status_code == 422
+
+
+def test_results_rejects_bad_payload(client):
+    response = client.post("/api/results", json={"name": "Ваня", "details": "nope"})
+
+    assert response.status_code == 422
+
+
+def test_results_rejects_unknown_mode(client):
+    response = client.post("/api/results", json={**VALID_PAYLOAD, "mode": "division"})
+
+    assert response.status_code == 422
+
+
+def test_results_smtp_failure(client, email_config_file, monkeypatch):
+    monkeypatch.setenv("TRAINER_EMAIL_CONFIG_PATH", email_config_file)
+
+    def broken_send(config, subject, text, html_body):
+        raise SendError("Не удалось отправить письмо: connection refused")
+
+    monkeypatch.setattr("trainer.app.send_results_email", broken_send)
+
+    response = client.post("/api/results", json=VALID_PAYLOAD)
+
+    assert response.status_code == 502
+    assert "Не удалось отправить письмо" in response.json()["detail"]
+
+
+def test_results_broken_email_config(client, tmp_path, monkeypatch):
+    path = tmp_path / "email-config.yaml"
+    path.write_text("smtp: [unclosed", encoding="utf-8")
+    monkeypatch.setenv("TRAINER_EMAIL_CONFIG_PATH", str(path))
+
+    response = client.post("/api/results", json=VALID_PAYLOAD)
+
+    assert response.status_code == 500
+    assert "не является корректным YAML" in response.json()["detail"]

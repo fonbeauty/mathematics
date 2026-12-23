@@ -7,11 +7,27 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from pydantic import BaseModel, Field
 
-from trainer.config import config_path, load_config
+from trainer.config import ConfigError, config_path, load_config
+from trainer.email_config import email_config_path, load_email_config
 from trainer.generator import generate_fast_session, generate_session, generate_table_session
+from trainer.mailer import SendError, build_email_html, build_email_text, build_subject, send_results_email
 
 STATIC_DIR = Path(__file__).parent / "static"
+
+
+class ResultDetail(BaseModel):
+    text: str
+    answered: int
+    expected: int
+    ok: bool
+
+
+class ResultsPayload(BaseModel):
+    name: str = Field(min_length=1)
+    mode: Literal["multiplication", "fast"] | None = None
+    details: list[ResultDetail]
 
 
 @asynccontextmanager
@@ -47,6 +63,28 @@ def start_session(mode: Literal["multiplication", "fast"] | None = None) -> JSON
             ],
         }
     )
+
+
+@app.post("/api/results")
+def send_results(payload: ResultsPayload) -> JSONResponse:
+    try:
+        email_config = load_email_config(email_config_path())
+    except ConfigError as e:
+        return JSONResponse({"detail": str(e)}, status_code=500)
+    if email_config is None:
+        return JSONResponse(
+            {"detail": "Отправка результатов не настроена"}, status_code=503
+        )
+
+    name = payload.name.strip()
+    details = [d.model_dump() for d in payload.details]
+    text = build_email_text(name, payload.mode, details)
+    html_body = build_email_html(name, payload.mode, details)
+    try:
+        send_results_email(email_config, build_subject(name), text, html_body)
+    except SendError as e:
+        return JSONResponse({"detail": str(e)}, status_code=502)
+    return JSONResponse({"status": "sent"})
 
 
 @app.get("/")

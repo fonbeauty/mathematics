@@ -34,12 +34,23 @@
   .correct { color: #27ae60; }
   .wrong { color: #e74c3c; }
   #summary { font-size: 28px; color: #2c3e50; margin: 24px 0; }
+  #name-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; }
+  #name {
+    font-size: 20px; width: 160px; text-align: center; padding: 6px;
+    border: 2px solid #bdc3c7; border-radius: 8px;
+  }
+  #name-warning { font-size: 16px; color: #e74c3c; }
+  #send-status { font-size: 18px; min-height: 24px; margin-bottom: 8px; }
   .hidden { display: none; }
 </style>
 </head>
 <body>
 <div class="card">
   <h1>Математический тренажёр</h1>
+  <div id="name-row">
+    <input id="name" type="text" placeholder="Имя" autocomplete="off">
+    <div id="name-warning" class="hidden">Заполни имя</div>
+  </div>
   <div id="mode-label">Основной режим</div>
 
   <div id="session-screen">
@@ -55,6 +66,7 @@
 
   <div id="summary-screen" class="hidden">
     <div id="summary"></div>
+    <div id="send-status"></div>
     <button id="restart-btn">Новая сессия</button>
   </div>
 
@@ -79,12 +91,31 @@ const tableBtn = document.getElementById('table-btn');
 const fastBtn = document.getElementById('fast-btn');
 const mainBtn = document.getElementById('main-btn');
 const modeLabel = document.getElementById('mode-label');
+const nameEl = document.getElementById('name');
+const nameWarning = document.getElementById('name-warning');
+const sendStatusEl = document.getElementById('send-status');
 
 let exercises = [];
 let current = 0;
 let correctCount = 0;
 let checked = false;
 let currentMode = '';
+let sessionLog = [];
+
+const NAME_STORAGE_KEY = 'trainer_name';
+nameEl.value = localStorage.getItem(NAME_STORAGE_KEY) || '';
+
+function updateNameState() {
+  const hasName = nameEl.value.trim() !== '';
+  checkBtn.disabled = !hasName;
+  nameWarning.classList.toggle('hidden', hasName);
+}
+
+nameEl.addEventListener('input', () => {
+  localStorage.setItem(NAME_STORAGE_KEY, nameEl.value.trim());
+  updateNameState();
+});
+updateNameState();
 
 function show(screen) {
   for (const s of [sessionScreen, summaryScreen]) {
@@ -111,6 +142,7 @@ async function startSession(mode) {
   exercises = data.exercises;
   current = 0;
   correctCount = 0;
+  sessionLog = [];
   show(sessionScreen);
   renderExercise();
 }
@@ -130,6 +162,12 @@ function renderExercise() {
 
 function checkAnswer() {
   if (checked) return;
+  if (nameEl.value.trim() === '') {
+    // Enter срабатывает и на неактивной кнопке — не пускаем проверку без имени
+    updateNameState();
+    nameEl.focus();
+    return;
+  }
   const raw = answerEl.value.trim();
   if (raw === '' || !/^-?\d+$/.test(raw)) {
     feedbackEl.textContent = 'Введите число';
@@ -138,7 +176,14 @@ function checkAnswer() {
   }
   checked = true;
   const expected = exercises[current].answer;
-  if (Number(raw) === expected) {
+  const isCorrect = Number(raw) === expected;
+  sessionLog.push({
+    text: exercises[current].text,
+    answered: Number(raw),
+    expected: expected,
+    ok: isCorrect,
+  });
+  if (isCorrect) {
     correctCount++;
     feedbackEl.textContent = 'Верно!';
     feedbackEl.className = 'correct';
@@ -153,6 +198,33 @@ function checkAnswer() {
   setTimeout(() => nextBtn.focus(), 0);
 }
 
+async function sendResults() {
+  sendStatusEl.textContent = 'Отправляем результаты…';
+  sendStatusEl.className = '';
+  try {
+    const response = await fetch('/api/results', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: nameEl.value.trim(),
+        mode: currentMode || null,
+        details: sessionLog,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) {
+      sendStatusEl.textContent = 'Результаты отправлены';
+      sendStatusEl.className = 'correct';
+    } else {
+      sendStatusEl.textContent = data.detail || 'Не удалось отправить результаты';
+      sendStatusEl.className = 'wrong';
+    }
+  } catch (e) {
+    sendStatusEl.textContent = 'Не удалось отправить результаты: нет связи с сервером';
+    sendStatusEl.className = 'wrong';
+  }
+}
+
 function nextExercise() {
   current++;
   if (current < exercises.length) {
@@ -160,6 +232,7 @@ function nextExercise() {
   } else {
     summaryEl.textContent = `${correctCount} из ${exercises.length} верно`;
     show(summaryScreen);
+    sendResults();
   }
 }
 
