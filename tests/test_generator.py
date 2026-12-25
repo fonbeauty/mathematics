@@ -79,6 +79,30 @@ def test_session_length_and_active_level():
         assert isinstance(ex.answer, int)
 
 
+def test_session_exercises_are_unique():
+    rng = random.Random(23)
+    for _ in range(30):
+        exercises = generate_session(CONFIG, rng)
+        keys = [tuple(ex.text.split(" ")) for ex in exercises]
+        canonical = [
+            (op, min(int(a), int(b)), max(int(a), int(b))) if op in ("+", "-") else (op, a, b)
+            for a, op, b in keys
+        ]
+        assert len(set(canonical)) == len(canonical)  # повторов примеров нет
+
+
+def test_fast_session_exercises_are_unique():
+    rng = random.Random(29)
+    for _ in range(30):
+        exercises = generate_fast_session(FAST_CONFIG, rng)
+        keys = [tuple(ex.text.split(" ")) for ex in exercises]
+        canonical = [
+            (op, min(int(a), int(b)), max(int(a), int(b))) if op in ("+", "×") else (op, a, b)
+            for a, op, b in keys
+        ]
+        assert len(set(canonical)) == len(canonical)  # повторов примеров нет
+
+
 def test_session_follows_config_length_change():
     config = Config(
         session=SessionConfig(length=5, table_length=5, fast_length=20, fast_addsub_max=200),

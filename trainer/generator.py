@@ -35,10 +35,34 @@ def generate_exercise(level: LevelConfig, rng: random.Random) -> Exercise:
     return Exercise(text=f"{a} {symbol} {b}", answer=answer)
 
 
+def _duplicate_key(op: str, a: int, b: int) -> tuple:
+    # «12 + 7» и «7 + 12» — один пример, повтор недопустим; для «−» и «÷» порядок значим.
+    # op приходит и внутренним символом (*), и экранным (×)
+    if op in ("+", "*", "×"):
+        return (op, min(a, b), max(a, b))
+    return (op, a, b)
+
+
+def _exercise_key(exercise: Exercise) -> tuple:
+    a, op, b = exercise.text.split(" ")
+    return _duplicate_key(op, int(a), int(b))
+
+
 def generate_session(config: Config, rng: random.Random | None = None) -> list[Exercise]:
     rng = rng or random.Random()
     level = config.levels[config.active_level]
-    return [generate_exercise(level, rng) for _ in range(config.session.length)]
+    exercises: list[Exercise] = []
+    seen: set[tuple] = set()
+    for _ in range(config.session.length):
+        # после 100 неудачных попыток допускаем повтор — только чтобы не зависнуть
+        # на вырожденном конфиге, где пул примеров меньше длины сессии
+        for _ in range(100):
+            exercise = generate_exercise(level, rng)
+            if _exercise_key(exercise) not in seen:
+                break
+        exercises.append(exercise)
+        seen.add(_exercise_key(exercise))
+    return exercises
 
 
 TABLE_MIN_FACTOR = 2
@@ -152,4 +176,20 @@ def generate_fast_session(config: Config, rng: random.Random | None = None) -> l
         for _ in range(config.session.fast_length)
     ]
     _ensure_fast_composition(triples, addsub_max, rng)
+    # состав-гарантии важнее уникальности: заменяем только повторы,
+    # не разрушая ни одну из гарантий состава
+    keys = [_duplicate_key(kind, a, b) for kind, a, b in triples]
+    for i in range(len(triples)):
+        if keys.index(keys[i]) != i:
+            for _ in range(1000):
+                candidate = _fast_triple(rng.choice(_FAST_KINDS), addsub_max, rng)
+                key = _duplicate_key(*candidate)
+                if key not in keys and all(
+                    any(fn(*t) for j, t in enumerate(triples) if j != i)
+                    or fn(*candidate)
+                    for fn in _FAST_COMPOSITION_CHECKS
+                ):
+                    triples[i] = candidate
+                    keys[i] = key
+                    break
     return [_fast_exercise(triple) for triple in triples]
