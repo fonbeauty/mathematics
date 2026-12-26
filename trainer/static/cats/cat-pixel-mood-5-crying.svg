@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img" aria-labelledby="px5-title px5-desc">
+  <title id="px5-title">Пиксельный котик: 5 из 5 — самый грустный</title>
+  <desc id="px5-desc">Совсем расстроенный пиксельный котёнок: полностью опущенные ушки, слёзы ручьём, плачущий ротик, дождик и серо-голубой фон</desc>
+
+  <!-- фон -->
+  <rect width="400" height="400" rx="36" fill="#a9bcd8"/>
+
+  <!-- капли дождя -->
+  <g fill="#6f96c8">
+    <rect x="16" y="140" width="10" height="16"/>
+    <rect x="16" y="210" width="10" height="16"/>
+    <rect x="16" y="280" width="10" height="16"/>
+    <rect x="374" y="140" width="10" height="16"/>
+    <rect x="374" y="210" width="10" height="16"/>
+    <rect x="374" y="280" width="10" height="16"/>
+  </g>
+
+  <!-- тень -->
+  <rect x="98" y="372" width="204" height="8" fill="#7e93b3"/>
+
+  <!-- контур (опущенные ушки) -->
+  <g fill="#3a2a3a">
+    <rect x="98" y="47" width="34" height="17"/>
+    <rect x="268" y="47" width="34" height="17"/>
+    <rect x="64" y="64" width="17" height="17"/>
+    <rect x="81" y="64" width="17" height="17"/>
+    <rect x="132" y="64" width="17" height="17"/>
+    <rect x="251" y="64" width="17" height="17"/>
+    <rect x="302" y="64" width="17" height="17"/>
+    <rect x="319" y="64" width="17" height="17"/>
+    <rect x="47" y="81" width="17" height="17"/>
+    <rect x="149" y="81" width="102" height="17"/>
+    <rect x="336" y="81" width="17" height="17"/>
+    <rect x="30" y="98" width="17" height="17"/>
+    <rect x="149" y="98" width="17" height="17"/>
+    <rect x="234" y="98" width="17" height="17"/>
+    <rect x="353" y="98" width="17" height="17"/>
+    <rect x="47" y="115" width="17" height="17"/>
+    <rect x="336" y="115" width="17" height="17"/>
+    <rect x="47" y="132" width="17" height="17"/>
+    <rect x="336" y="132" width="17" height="17"/>
+    <rect x="47" y="149" width="17" height="17"/>
+    <rect x="336" y="149" width="17" height="17"/>
+    <rect x="47" y="166" width="17" height="17"/>
+    <rect x="336" y="166" width="17" height="17"/>
+    <rect x="47" y="183" width="17" height="17"/>
+    <rect x="336" y="183" width="17" height="17"/>
+    <rect x="47" y="200" width="17" height="17"/>
+    <rect x="336" y="200" width="17" height="17"/>
+    <rect x="47" y="217" width="17" height="17"/>
+    <rect x="336" y="217" width="17" height="17"/>
+    <rect x="64" y="234" width="272" height="17"/>
+    <rect x="98" y="251" width="17" height="17"/>
+    <rect x="285" y="251" width="17" height="17"/>
+    <rect x="81" y="268" width="17" height="17"/>
+    <rect x="302" y="268" width="17" height="17"/>
+    <rect x="81" y="285" width="17" height="17"/>
+    <rect x="302" y="285" width="17" height="17"/>
+    <rect x="81" y="302" width="17" height="17"/>
+    <rect x="302" y="302" width="17" height="17"/>
+    <rect x="81" y="319" width="17" height="17"/>
+    <rect x="302" y="319" width="17" height="17"/>
+    <rect x="81" y="336" width="17" height="17"/>
+    <rect x="302" y="336" width="17" height="17"/>
+    <rect x="81" y="353" width="238" height="17"/>
+  </g>
+
+  <!-- розовые ушки и носик -->
+  <g fill="#ff8fa3">
+    <rect x="98" y="64" width="34" height="17"/>
+    <rect x="268" y="64" width="34" height="17"/>
+    <rect x="64" y="81" width="85" height="17"/>
+    <rect x="251" y="81" width="85" height="17"/>
+    <rect x="47" y="98" width="102" height="17"/>
+    <rect x="251" y="98" width="102" height="17"/>
+    <rect x="183" y="183" width="34" height="17"/>
+  </g>
+
+  <!-- рыжая шерсть -->
+  <g fill="#ff9d42">
+    <rect x="166" y="98" width="68" height="17"/>
+    <rect x="64" y="115" width="272" height="17"/>
+    <rect x="64" y="132" width="51" height="17"/>
+    <rect x="166" y="132" width="68" height="17"/>
+    <rect x="285" y="132" width="51" height="17"/>
+    <rect x="64" y="149" width="51" height="17"/>
+    <rect x="166" y="149" width="68" height="17"/>
+    <rect x="285" y="149" width="51" height="17"/>
+    <rect x="64" y="166" width="51" height="17"/>
+    <rect x="166" y="166" width="68" height="17"/>
+    <rect x="285" y="166" width="51" height="17"/>
+    <rect x="64" y="183" width="119" height="17"/>
+    <rect x="217" y="183" width="119" height="17"/>
+    <rect x="64" y="200" width="85" height="17"/>
+    <rect x="251" y="200" width="85" height="17"/>
+    <rect x="64" y="217" width="85" height="17"/>
+    <rect x="251" y="217" width="85" height="17"/>
+    <rect x="115" y="251" width="170" height="17"/>
+    <rect x="98" y="268" width="204" height="17"/>
+    <rect x="98" y="285" width="51" height="17"/>
+    <rect x="251" y="285" width="51" height="17"/>
+    <rect x="98" y="302" width="51" height="17"/>
+    <rect x="251" y="302" width="51" height="17"/>
+    <rect x="98" y="319" width="51" height="17"/>
+    <rect x="251" y="319" width="51" height="17"/>
+    <rect x="183" y="336" width="34" height="17"/>
+  </g>
+
+  <!-- кремовая мордочка, брюшко и лапки -->
+  <g fill="#fff3e0">
+    <rect x="149" y="200" width="34" height="17"/>
+    <rect x="217" y="200" width="34" height="17"/>
+    <rect x="149" y="217" width="17" height="17"/>
+    <rect x="234" y="217" width="17" height="17"/>
+    <rect x="149" y="285" width="102" height="17"/>
+    <rect x="149" y="302" width="102" height="17"/>
+    <rect x="149" y="319" width="102" height="17"/>
+    <rect x="98" y="336" width="85" height="17"/>
+    <rect x="217" y="336" width="85" height="17"/>
+  </g>
+
+  <!-- язычок -->
+  <rect x="183" y="217" width="34" height="17" fill="#ff8fa3"/>
+
+  <!-- глазки -->
+  <g fill="#2a1e33">
+    <rect x="115" y="132" width="51" height="17"/>
+    <rect x="234" y="132" width="51" height="17"/>
+    <rect x="115" y="149" width="51" height="17"/>
+    <rect x="234" y="149" width="51" height="17"/>
+    <rect x="115" y="166" width="51" height="17"/>
+    <rect x="234" y="166" width="51" height="17"/>
+  </g>
+
+  <!-- грустные бровки -->
+  <g fill="#2a1e33">
+    <rect x="98" y="115" width="17" height="17"/>
+    <rect x="115" y="98" width="17" height="17"/>
+    <rect x="285" y="115" width="17" height="17"/>
+    <rect x="268" y="98" width="17" height="17"/>
+  </g>
+
+  <!-- влажные блики внизу глаз -->
+  <g fill="#ffffff">
+    <rect x="132" y="166" width="17" height="17"/>
+    <rect x="251" y="166" width="17" height="17"/>
+  </g>
+
+  <!-- плачущий ротик -->
+  <g fill="#2a1e33">
+    <rect x="183" y="200" width="34" height="17"/>
+    <rect x="166" y="217" width="17" height="17"/>
+    <rect x="217" y="217" width="17" height="17"/>
+  </g>
+
+  <!-- слёзы ручьём -->
+  <g fill="#7fd0ff">
+    <rect x="115" y="183" width="17" height="17"/>
+    <rect x="115" y="200" width="17" height="17"/>
+    <rect x="115" y="217" width="17" height="17"/>
+    <rect x="268" y="183" width="17" height="17"/>
+    <rect x="268" y="200" width="17" height="17"/>
+    <rect x="268" y="217" width="17" height="17"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="118" y="186" width="7" height="7"/>
+    <rect x="271" y="186" width="7" height="7"/>
+  </g>
+</svg>

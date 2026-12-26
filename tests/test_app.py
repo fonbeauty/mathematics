@@ -22,6 +22,13 @@ def test_start_session_returns_length_exercises_with_int_answers(client):
     assert data["length"] == config.session.length
     assert data["feedback_hold_correct"] == config.session.feedback_hold_correct
     assert data["feedback_hold_incorrect"] == config.session.feedback_hold_incorrect
+    assert data["cat"] == {
+        "ecstatic_min": config.cat.ecstatic_min,
+        "happy_min": config.cat.happy_min,
+        "neutral_min": config.cat.neutral_min,
+        "sad_min": config.cat.sad_min,
+        "crying_warmup_share": config.cat.crying_warmup_share,
+    }
     assert len(data["exercises"]) == config.session.length
     for ex in data["exercises"]:
         assert isinstance(ex["text"], str) and ex["text"]
@@ -91,6 +98,30 @@ def test_favicon_is_served(client):
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
     assert response.content.startswith(b"\x89PNG")
+
+
+def test_cat_image_is_served(client):
+    response = client.get("/cats/cat-line-mood-3-neutral.svg")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/svg+xml"
+    assert b"<svg" in response.content
+
+
+def test_cat_image_serves_all_15_assets(client):
+    styles = ("line", "neon", "pixel")
+    moods = ("1-ecstatic", "2-happy", "3-neutral", "4-sad", "5-crying")
+    for style in styles:
+        for mood in moods:
+            response = client.get(f"/cats/cat-{style}-mood-{mood}.svg")
+            assert response.status_code == 200, f"cat-{style}-mood-{mood}.svg"
+            assert b"<svg" in response.content
+
+
+def test_cat_image_rejects_unknown_name(client):
+    response = client.get("/cats/cat-dragon-mood-9-fire.svg")
+
+    assert response.status_code == 404
 
 
 def test_startup_fails_fast_on_bad_config(tmp_path, monkeypatch):

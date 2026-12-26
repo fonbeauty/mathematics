@@ -12,7 +12,15 @@
     padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,.1); text-align: center;
   }
   h1 { font-size: 24px; color: #2c3e50; }
-  #mode-label { color: #7f8c8d; margin-bottom: 8px; }
+  #stage { display: flex; align-items: center; gap: 8px; }
+  #stage-main { flex: 1 1 auto; min-width: 0; }
+  #cat-col { flex: 0 0 auto; }
+  #cat { width: 110px; height: 110px; display: block; }
+  #cat-debug { color: #fff; font-size: 12px; margin: 4px 0 0; }
+  @media (max-width: 420px) {
+    #cat { width: 80px; height: 80px; }
+    #exercise { font-size: 30px; }
+  }
   #exercise { font-size: 40px; font-weight: bold; color: #2c3e50; margin: 24px 0; }
   #progress { color: #7f8c8d; margin-bottom: 16px; }
   #answer {
@@ -53,26 +61,35 @@
 </head>
 <body>
 <div class="card">
-  <h1>Математический тренажёр</h1>
+  <h1 id="mode-label">Основной режим</h1>
   <div id="name-row">
     <input id="name" type="text" placeholder="Имя" autocomplete="off">
     <div id="name-warning" class="hidden">Заполни имя</div>
   </div>
-  <div id="mode-label">Основной режим</div>
 
   <div id="session-screen">
-    <div id="progress">1 из 15</div>
-    <div id="exercise"></div>
-    <input id="answer" type="text" inputmode="numeric" autocomplete="off">
-    <div>
-      <button id="check-btn">Проверить</button>
+    <div id="stage">
+      <div id="stage-main">
+        <div id="progress">1 из 15</div>
+        <div id="exercise"></div>
+        <input id="answer" type="text" inputmode="numeric" autocomplete="off">
+        <div>
+          <button id="check-btn">Проверить</button>
+        </div>
+        <div id="feedback"></div>
+      </div>
+      <div id="cat-col">
+        <img id="cat" src="/cats/cat-line-mood-3-neutral.svg" alt="Котик: спокойный">
+      </div>
     </div>
-    <div id="feedback"></div>
   </div>
 
   <ul id="solved-list"></ul>
 
   <div id="summary-screen" class="hidden">
+    <div id="cat-summary">
+      <img id="cat-summary-img" src="/cats/cat-line-mood-3-neutral.svg" alt="Котик: спокойный">
+    </div>
     <div id="summary"></div>
     <div id="send-status"></div>
     <button id="restart-btn">Новая сессия</button>
@@ -83,6 +100,8 @@
     <button id="table-btn">Таблица умножения</button>
     <button id="fast-btn">Устный счёт</button>
   </div>
+
+  <div id="cat-debug"></div>
 </div>
 
 <script>
@@ -102,6 +121,9 @@ const nameEl = document.getElementById('name');
 const nameWarning = document.getElementById('name-warning');
 const sendStatusEl = document.getElementById('send-status');
 const solvedListEl = document.getElementById('solved-list');
+const catImg = document.getElementById('cat');
+const catSummaryImg = document.getElementById('cat-summary-img');
+const catDebugEl = document.getElementById('cat-debug');
 
 let exercises = [];
 let current = 0;
@@ -111,6 +133,25 @@ let currentMode = '';
 let sessionLog = [];
 let feedbackHold = { correct: 1.5, incorrect: 1.5 };
 let feedbackTimer = null;
+let catStyle = 'line';
+let catThresholds = { ecstatic_min: 0.9, happy_min: 0.75, neutral_min: 0.6, sad_min: 0.45, crying_warmup_share: 0.3 };
+
+const CAT_STYLES = ['line', 'neon', 'pixel'];
+// настроение -> номер в имени файла cat-<style>-mood-<N>-<mood>.svg
+const CAT_MOOD_NAMES = {
+  1: 'ecstatic',
+  2: 'happy',
+  3: 'neutral',
+  4: 'sad',
+  5: 'crying',
+};
+const CAT_MOOD_LABELS = {
+  1: 'экстаз',
+  2: 'радость',
+  3: 'спокойный',
+  4: 'грусть',
+  5: 'слёзы',
+};
 
 const NAME_STORAGE_KEY = 'trainer_name';
 nameEl.value = localStorage.getItem(NAME_STORAGE_KEY) || '';
@@ -136,6 +177,51 @@ function show(screen) {
 
 const MODE_LABELS = { '': 'Основной режим', 'multiplication': 'Таблица умножения', 'fast': 'Устный счёт' };
 
+function pickCatStyle() {
+  return CAT_STYLES[Math.floor(Math.random() * CAT_STYLES.length)];
+}
+
+function catMood() {
+  const answered = sessionLog.length;
+  if (answered === 0) return 3;
+  const correct = sessionLog.filter((entry) => entry.ok).length;
+  const acc = correct / answered;
+  const thresholds = catThresholds;
+  if (acc >= thresholds.ecstatic_min) return 1;
+  if (acc >= thresholds.happy_min) return 2;
+  if (acc >= thresholds.neutral_min) return 3;
+  if (acc >= thresholds.sad_min) return 4;
+  // прогрев слёз: пока отвечено меньше ceil(доля × длина сессии), слёзы заменяются грустью
+  const warmupBound = Math.ceil(thresholds.crying_warmup_share * exercises.length);
+  if (answered < warmupBound) return 4;
+  return 5;
+}
+
+function renderCat() {
+  const mood = catMood();
+  const src = `/cats/cat-${catStyle}-mood-${mood}-${CAT_MOOD_NAMES[mood]}.svg`;
+  const alt = `Котик: ${CAT_MOOD_LABELS[mood]}`;
+  catImg.src = src;
+  catImg.alt = alt;
+  catSummaryImg.src = src;
+  catSummaryImg.alt = alt;
+  renderCatDebug(mood);
+}
+
+function renderCatDebug(mood) {
+  const answered = sessionLog.length;
+  const correct = sessionLog.filter((entry) => entry.ok).length;
+  const acc = answered ? (correct / answered).toFixed(2) : '-';
+  const warmupBound = Math.ceil(catThresholds.crying_warmup_share * exercises.length);
+  catDebugEl.textContent =
+    `cat: style=${catStyle} mood=${mood}(${CAT_MOOD_LABELS[mood]}) ` +
+    `answered=${answered} correct=${correct} acc=${acc} ` +
+    `length=${exercises.length} warmup=${warmupBound} ` +
+    `thresholds=${catThresholds.ecstatic_min}/${catThresholds.happy_min}/` +
+    `${catThresholds.neutral_min}/${catThresholds.sad_min} ` +
+    `warmup_share=${catThresholds.crying_warmup_share}`;
+}
+
 function renderModeBar() {
   mainBtn.classList.toggle('pressed', currentMode === '');
   tableBtn.classList.toggle('pressed', currentMode === 'multiplication');
@@ -155,6 +241,8 @@ async function startSession(mode) {
     correct: data.feedback_hold_correct,
     incorrect: data.feedback_hold_incorrect,
   };
+  if (data.cat) catThresholds = data.cat;
+  catStyle = pickCatStyle();
   current = 0;
   correctCount = 0;
   sessionLog = [];
@@ -164,6 +252,7 @@ async function startSession(mode) {
   // высота таблицы известна до первой проверки: по строке на каждые 3 примера сессии
   solvedListEl.style.gridTemplateRows = `repeat(${Math.ceil(exercises.length / 3)}, 1.5em)`;
   show(sessionScreen);
+  renderCat();
   renderExercise();
 }
 
@@ -215,6 +304,7 @@ function checkAnswer() {
     ok: isCorrect,
   });
   renderSolvedList();
+  renderCat();
   if (isCorrect) {
     correctCount++;
     feedbackEl.textContent = 'Верно!';

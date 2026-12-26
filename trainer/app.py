@@ -16,6 +16,14 @@ from trainer.mailer import SendError, build_email_html, build_email_text, build_
 
 STATIC_DIR = Path(__file__).parent / "static"
 
+CAT_STYLES = ("line", "neon", "pixel")
+CAT_MOODS = ("ecstatic", "happy", "neutral", "sad", "crying")
+CAT_FILENAMES = frozenset(
+    f"cat-{style}-mood-{number}-{mood}.svg"
+    for style in CAT_STYLES
+    for number, mood in enumerate(CAT_MOODS, start=1)
+)
+
 
 class ResultDetail(BaseModel):
     text: str
@@ -60,6 +68,13 @@ def start_session(mode: Literal["multiplication", "fast"] | None = None) -> JSON
             "length": length,
             "feedback_hold_correct": config.session.feedback_hold_correct,
             "feedback_hold_incorrect": config.session.feedback_hold_incorrect,
+            "cat": {
+                "ecstatic_min": config.cat.ecstatic_min,
+                "happy_min": config.cat.happy_min,
+                "neutral_min": config.cat.neutral_min,
+                "sad_min": config.cat.sad_min,
+                "crying_warmup_share": config.cat.crying_warmup_share,
+            },
             "exercises": [
                 {"text": ex.text, "answer": ex.answer} for ex in exercises
             ],
@@ -97,3 +112,11 @@ def index() -> HTMLResponse:
 @app.get("/favicon.png")
 def favicon() -> FileResponse:
     return FileResponse(STATIC_DIR / "favicon.png", media_type="image/png")
+
+
+@app.get("/cats/{name}.svg")
+def cat_image(name: str) -> FileResponse:
+    filename = f"{name}.svg"
+    if filename not in CAT_FILENAMES:
+        return JSONResponse({"detail": "Котик не найден"}, status_code=404)
+    return FileResponse(STATIC_DIR / "cats" / filename, media_type="image/svg+xml")

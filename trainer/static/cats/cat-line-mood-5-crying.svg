@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img" aria-labelledby="ln5-title ln5-desc">
+  <title id="ln5-title">Скетч-котик: 5 из 5 — самый грустный</title>
+  <desc id="ln5-desc">Совсем расстроенный котёнок тушью: полностью опущенные ушки, закрытые грустные глазки, слёзы, тучка с дождиком и разбитое сердечко</desc>
+
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.3" fill="#d9cfba"/>
+    </pattern>
+  </defs>
+
+  <!-- бумага в точку -->
+  <rect width="400" height="400" rx="36" fill="#fbf5e9"/>
+  <rect width="400" height="400" rx="36" fill="url(#dots)"/>
+
+  <g transform="rotate(-3 200 200)">
+    <!-- хвост: двойной контур -->
+    <path d="M 278 334 C 332 350 358 298 334 268 C 324 256 304 262 308 280"
+          fill="none" stroke="#2b2622" stroke-width="26" stroke-linecap="round"/>
+    <path d="M 278 334 C 332 350 358 298 334 268 C 324 256 304 262 308 280"
+          fill="none" stroke="#fffdf7" stroke-width="16" stroke-linecap="round"/>
+
+    <!-- туловище -->
+    <path d="M 134 268 C 112 298 108 340 118 354 C 140 368 260 368 282 354 C 292 340 288 298 266 268"
+          fill="#fffdf7" stroke="#2b2622" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- лапки -->
+    <ellipse cx="166" cy="355" rx="21" ry="12" fill="#fffdf7" stroke="#2b2622" stroke-width="5"/>
+    <ellipse cx="234" cy="355" rx="21" ry="12" fill="#fffdf7" stroke="#2b2622" stroke-width="5"/>
+    <g stroke="#2b2622" stroke-width="3.5" stroke-linecap="round" fill="none">
+      <path d="M 160 356 L 160 365"/>
+      <path d="M 172 356 L 172 365"/>
+      <path d="M 228 356 L 228 365"/>
+      <path d="M 240 356 L 240 365"/>
+    </g>
+
+    <!-- уши: полностью опущены -->
+    <path d="M 124 128 L 52 134 L 180 100 Z" fill="#fffdf7" stroke="#2b2622" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M 276 128 L 348 134 L 220 100 Z" fill="#fffdf7" stroke="#2b2622" stroke-width="5" stroke-linejoin="round"/>
+    <g stroke="#2b2622" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M 120 118 L 90 127 L 152 106"/>
+      <path d="M 280 118 L 310 127 L 248 106"/>
+    </g>
+
+    <!-- голова -->
+    <ellipse cx="200" cy="180" rx="92" ry="80" fill="#fffdf7" stroke="#2b2622" stroke-width="5"/>
+
+    <!-- полоски на лбу -->
+    <g stroke="#2b2622" stroke-width="4" stroke-linecap="round" fill="none">
+      <path d="M 184 112 Q 185 122 187 130"/>
+      <path d="M 200 107 Q 200 118 200 127"/>
+      <path d="M 216 112 Q 215 122 213 130"/>
+    </g>
+
+    <!-- закрытые грустные глазки -->
+    <g stroke="#2b2622" stroke-width="5" stroke-linecap="round" fill="none">
+      <path d="M 150 184 Q 166 198 182 184"/>
+      <path d="M 218 184 Q 234 198 250 184"/>
+    </g>
+
+    <!-- слёзы -->
+    <path d="M 170 197 C 170 197 163 212 163 219 A 7 7 0 0 0 177 219 C 177 212 170 197 170 197 Z"
+          fill="#9fd4f5" stroke="#2b2622" stroke-width="3.2" stroke-linejoin="round"/>
+    <circle cx="167.5" cy="220" r="2" fill="#ffffff"/>
+    <path d="M 230 197 C 230 197 223 212 223 219 A 7 7 0 0 0 237 219 C 237 212 230 197 230 197 Z"
+          fill="#9fd4f5" stroke="#2b2622" stroke-width="3.2" stroke-linejoin="round"/>
+    <circle cx="227.5" cy="220" r="2" fill="#ffffff"/>
+
+    <!-- штриховка-румянец -->
+    <g stroke="#e0524f" stroke-width="3" stroke-linecap="round" fill="none">
+      <path d="M 133 213 L 141 203"/>
+      <path d="M 140 217 L 150 205"/>
+      <path d="M 148 219 L 157 209"/>
+      <path d="M 267 213 L 259 203"/>
+      <path d="M 260 217 L 250 205"/>
+      <path d="M 252 219 L 243 209"/>
+    </g>
+
+    <!-- носик -->
+    <path d="M 192 198 Q 200 194 208 198 Q 204 206 200 208 Q 196 206 192 198 Z"
+          fill="#e0524f" stroke="#2b2622" stroke-width="3.5" stroke-linejoin="round"/>
+
+    <!-- широкий грустный ротик -->
+    <path d="M 180 222 Q 200 208 220 222" fill="none" stroke="#2b2622" stroke-width="5" stroke-linecap="round"/>
+
+    <!-- поникшие усики -->
+    <g stroke="#2b2622" stroke-width="3.5" stroke-linecap="round" fill="none">
+      <path d="M 110 198 Q 86 200 58 208"/>
+      <path d="M 108 208 Q 84 216 54 228"/>
+      <path d="M 112 220 Q 90 230 66 244"/>
+      <path d="M 290 198 Q 314 200 342 208"/>
+      <path d="M 292 208 Q 316 216 346 228"/>
+      <path d="M 288 220 Q 310 230 334 244"/>
+    </g>
+
+    <!-- ошейник с бубенчиком -->
+    <path d="M 142 254 Q 200 278 258 254" fill="none" stroke="#e0524f" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="200" cy="278" r="11" fill="#ffd166" stroke="#2b2622" stroke-width="4"/>
+    <g stroke="#2b2622" stroke-width="3" stroke-linecap="round" fill="none">
+      <path d="M 191 276 H 209"/>
+      <path d="M 200 278 V 286"/>
+    </g>
+  </g>
+
+  <!-- тучка с дождиком -->
+  <g stroke="#2b2622" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M 46 92 Q 34 92 34 82 Q 34 72 46 72 Q 48 58 64 58 Q 78 58 80 70 Q 94 70 94 82 Q 94 92 82 92 Z"
+          fill="#fffdf7" stroke-width="4"/>
+    <g stroke-width="3.5">
+      <path d="M 46 104 L 43 112"/>
+      <path d="M 62 104 L 59 112"/>
+      <path d="M 78 104 L 75 112"/>
+    </g>
+    <path d="M 346 44 L 350 56 L 362 60 L 350 64 L 346 76 L 342 64 L 330 60 L 342 56 Z" stroke-width="3.2"/>
+    <path d="M 52 320 q 2 -12 12 -10 q 10 2 8 12 q -2 10 -12 8 q -8 -2 -4 -10" stroke-width="3.2"/>
+  </g>
+
+  <!-- разбитое сердечко -->
+  <path d="M 340 132 C 328 123 324 114 330 109 C 334 105 340 110 340 114 C 340 110 346 105 350 109 C 356 114 352 123 340 132 Z"
+        fill="#e0524f" stroke="#2b2622" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M 339 107 L 335 114 L 341 118 L 337 126 L 342 130" fill="none" stroke="#2b2622" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

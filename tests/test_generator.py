@@ -1,12 +1,19 @@
 import random
 import re
 
-from trainer.config import Config, LevelConfig, SessionConfig
+from trainer.config import CatConfig, Config, LevelConfig, SessionConfig
 from trainer.generator import generate_exercise, generate_fast_session, generate_session, generate_table_session
 
 EASY = LevelConfig(name="easy", operations=("+", "-"), min_operand=10, max_operand=99)
 NORMAL = LevelConfig(
     name="normal", operations=("+", "-", "*", "/"), min_operand=2, max_operand=1000
+)
+CAT = CatConfig(
+    ecstatic_min=0.9,
+    happy_min=0.75,
+    neutral_min=0.6,
+    sad_min=0.45,
+    crying_warmup_share=0.3,
 )
 CONFIG = Config(
     session=SessionConfig(
@@ -19,6 +26,7 @@ CONFIG = Config(
     ),
     levels={"easy": EASY, "normal": NORMAL},
     active_level="easy",
+    cat=CAT,
 )
 FAST_CONFIG = Config(
     session=SessionConfig(
@@ -31,6 +39,7 @@ FAST_CONFIG = Config(
     ),
     levels={"easy": EASY},
     active_level="easy",
+    cat=CAT,
 )
 
 
@@ -129,6 +138,7 @@ def test_session_follows_config_length_change():
         ),
         levels={"easy": EASY},
         active_level="easy",
+        cat=CAT,
     )
     assert len(generate_session(config, random.Random(0))) == 5
 
@@ -146,6 +156,7 @@ def test_table_session_factors_range_answers_and_unique_pairs():
         ),
         levels={"easy": EASY},
         active_level="easy",
+        cat=CAT,
     )
     exercises = generate_table_session(config, rng)
     assert len(exercises) == 15
@@ -173,6 +184,7 @@ def test_table_session_refills_after_pool_exhausted():
         ),
         levels={"easy": EASY},
         active_level="easy",
+        cat=CAT,
     )
     exercises = generate_table_session(config, rng)
     assert len(exercises) == 50
@@ -196,6 +208,7 @@ def test_table_session_independent_of_active_level():
         ),
         levels={"normal": NORMAL},
         active_level="normal",
+        cat=CAT,
     )
     for ex in generate_table_session(config, rng):
         a, op, b = re.split(r"\s+", ex.text)
@@ -216,6 +229,7 @@ def test_table_session_uses_its_own_length():
         ),
         levels={"easy": EASY},
         active_level="easy",
+        cat=CAT,
     )
     assert len(generate_session(config, rng)) == 5  # обычная длина не изменилась
     assert len(generate_table_session(config, random.Random(3))) == 12
@@ -234,6 +248,7 @@ def test_fast_session_uses_its_own_length():
         ),
         levels={"easy": EASY},
         active_level="easy",
+        cat=CAT,
     )
     assert len(generate_session(config, rng)) == 5
     assert len(generate_table_session(config, random.Random(6))) == 12
@@ -296,6 +311,7 @@ def test_fast_session_independent_of_active_level():
         ),
         levels={"normal": NORMAL},
         active_level="normal",
+        cat=CAT,
     )
     for ex in generate_fast_session(config, rng):
         a, op, b = ex.text.split(" ")

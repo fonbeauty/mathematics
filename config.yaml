@@ -5,6 +5,12 @@ session:
   fast_addsub_max: 200
   feedback_hold_correct: 1.5
   feedback_hold_incorrect: 1.5
+cat:
+  ecstatic_min: 0.9
+  happy_min: 0.75
+  neutral_min: 0.6
+  sad_min: 0.45
+  crying_warmup_share: 0.3
 levels:
   easy:
     operations: ["+", "-"]

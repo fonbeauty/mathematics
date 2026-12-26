@@ -26,6 +26,15 @@ class SessionConfig:
 
 
 @dataclass(frozen=True)
+class CatConfig:
+    ecstatic_min: float
+    happy_min: float
+    neutral_min: float
+    sad_min: float
+    crying_warmup_share: float
+
+
+@dataclass(frozen=True)
 class LevelConfig:
     name: str
     operations: tuple[str, ...]
@@ -38,6 +47,7 @@ class Config:
     session: SessionConfig
     levels: dict[str, LevelConfig]
     active_level: str
+    cat: CatConfig
 
 
 def config_path() -> str:
@@ -58,12 +68,13 @@ def load_config(path: str) -> Config:
 
     session = _load_session(raw.get("session"), path)
     levels = _load_levels(raw.get("levels"), path)
+    cat = _load_cat(raw.get("cat"), path)
     active_level = raw.get("active_level")
     if active_level not in levels:
         raise ConfigError(
             f"Конфиг {path}: active_level = {active_level!r} не входит в уровни {sorted(levels)}"
         )
-    return Config(session=session, levels=levels, active_level=active_level)
+    return Config(session=session, levels=levels, active_level=active_level, cat=cat)
 
 
 def _load_session(raw, path: str) -> SessionConfig:
@@ -101,6 +112,39 @@ def _load_feedback_hold(raw, key: str, path: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
         raise ConfigError(
             f"Конфиг {path}: session.{key} должен быть числом больше 0, получено {value!r}"
+        )
+    return float(value)
+
+
+def _load_cat(raw, path: str) -> CatConfig:
+    if not isinstance(raw, dict):
+        raise ConfigError(
+            f"Конфиг {path}: секция cat должна содержать ecstatic_min, happy_min, "
+            "neutral_min, sad_min и crying_warmup_share"
+        )
+    shares = {
+        key: _load_cat_share(raw, key, path)
+        for key in ("ecstatic_min", "happy_min", "neutral_min", "sad_min", "crying_warmup_share")
+    }
+    if not (
+        shares["ecstatic_min"]
+        >= shares["happy_min"]
+        >= shares["neutral_min"]
+        >= shares["sad_min"]
+    ):
+        raise ConfigError(
+            f"Конфиг {path}: пороги настроения должны убывать: "
+            f"ecstatic_min ({shares['ecstatic_min']}) >= happy_min ({shares['happy_min']}) >= "
+            f"neutral_min ({shares['neutral_min']}) >= sad_min ({shares['sad_min']})"
+        )
+    return CatConfig(**shares)
+
+
+def _load_cat_share(raw, key: str, path: str) -> float:
+    value = raw.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+        raise ConfigError(
+            f"Конфиг {path}: cat.{key} должен быть числом от 0 до 1, получено {value!r}"
         )
     return float(value)
 
