@@ -9,12 +9,26 @@ NORMAL = LevelConfig(
     name="normal", operations=("+", "-", "*", "/"), min_operand=2, max_operand=1000
 )
 CONFIG = Config(
-    session=SessionConfig(length=15, table_length=15, fast_length=20, fast_addsub_max=200),
+    session=SessionConfig(
+        length=15,
+        table_length=15,
+        fast_length=20,
+        fast_addsub_max=200,
+        feedback_hold_correct=1.5,
+        feedback_hold_incorrect=1.5,
+    ),
     levels={"easy": EASY, "normal": NORMAL},
     active_level="easy",
 )
 FAST_CONFIG = Config(
-    session=SessionConfig(length=15, table_length=15, fast_length=20, fast_addsub_max=200),
+    session=SessionConfig(
+        length=15,
+        table_length=15,
+        fast_length=20,
+        fast_addsub_max=200,
+        feedback_hold_correct=1.5,
+        feedback_hold_incorrect=1.5,
+    ),
     levels={"easy": EASY},
     active_level="easy",
 )
@@ -105,7 +119,14 @@ def test_fast_session_exercises_are_unique():
 
 def test_session_follows_config_length_change():
     config = Config(
-        session=SessionConfig(length=5, table_length=5, fast_length=20, fast_addsub_max=200),
+        session=SessionConfig(
+            length=5,
+            table_length=5,
+            fast_length=20,
+            fast_addsub_max=200,
+            feedback_hold_correct=1.5,
+            feedback_hold_incorrect=1.5,
+        ),
         levels={"easy": EASY},
         active_level="easy",
     )
@@ -115,7 +136,14 @@ def test_session_follows_config_length_change():
 def test_table_session_factors_range_answers_and_unique_pairs():
     rng = random.Random(11)
     config = Config(
-        session=SessionConfig(length=15, table_length=15, fast_length=20, fast_addsub_max=200),
+        session=SessionConfig(
+            length=15,
+            table_length=15,
+            fast_length=20,
+            fast_addsub_max=200,
+            feedback_hold_correct=1.5,
+            feedback_hold_incorrect=1.5,
+        ),
         levels={"easy": EASY},
         active_level="easy",
     )
@@ -135,7 +163,14 @@ def test_table_session_factors_range_answers_and_unique_pairs():
 def test_table_session_refills_after_pool_exhausted():
     rng = random.Random(5)
     config = Config(
-        session=SessionConfig(length=50, table_length=50, fast_length=20, fast_addsub_max=200),
+        session=SessionConfig(
+            length=50,
+            table_length=50,
+            fast_length=20,
+            fast_addsub_max=200,
+            feedback_hold_correct=1.5,
+            feedback_hold_incorrect=1.5,
+        ),
         levels={"easy": EASY},
         active_level="easy",
     )
@@ -151,7 +186,14 @@ def test_table_session_refills_after_pool_exhausted():
 def test_table_session_independent_of_active_level():
     rng = random.Random(9)
     config = Config(
-        session=SessionConfig(length=15, table_length=15, fast_length=20, fast_addsub_max=200),
+        session=SessionConfig(
+            length=15,
+            table_length=15,
+            fast_length=20,
+            fast_addsub_max=200,
+            feedback_hold_correct=1.5,
+            feedback_hold_incorrect=1.5,
+        ),
         levels={"normal": NORMAL},
         active_level="normal",
     )
@@ -164,7 +206,14 @@ def test_table_session_independent_of_active_level():
 def test_table_session_uses_its_own_length():
     rng = random.Random(2)
     config = Config(
-        session=SessionConfig(length=5, table_length=12, fast_length=20, fast_addsub_max=200),
+        session=SessionConfig(
+            length=5,
+            table_length=12,
+            fast_length=20,
+            fast_addsub_max=200,
+            feedback_hold_correct=1.5,
+            feedback_hold_incorrect=1.5,
+        ),
         levels={"easy": EASY},
         active_level="easy",
     )
@@ -175,7 +224,14 @@ def test_table_session_uses_its_own_length():
 def test_fast_session_uses_its_own_length():
     rng = random.Random(4)
     config = Config(
-        session=SessionConfig(length=5, table_length=12, fast_length=20, fast_addsub_max=200),
+        session=SessionConfig(
+            length=5,
+            table_length=12,
+            fast_length=20,
+            fast_addsub_max=200,
+            feedback_hold_correct=1.5,
+            feedback_hold_incorrect=1.5,
+        ),
         levels={"easy": EASY},
         active_level="easy",
     )
@@ -230,7 +286,14 @@ def test_fast_session_composition_guarantees():
 def test_fast_session_independent_of_active_level():
     rng = random.Random(17)
     config = Config(
-        session=SessionConfig(length=15, table_length=15, fast_length=20, fast_addsub_max=200),
+        session=SessionConfig(
+            length=15,
+            table_length=15,
+            fast_length=20,
+            fast_addsub_max=200,
+            feedback_hold_correct=1.5,
+            feedback_hold_incorrect=1.5,
+        ),
         levels={"normal": NORMAL},
         active_level="normal",
     )

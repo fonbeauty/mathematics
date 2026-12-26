@@ -20,6 +20,8 @@ def test_start_session_returns_length_exercises_with_int_answers(client):
     data = response.json()
     config = load_config(config_path())
     assert data["length"] == config.session.length
+    assert data["feedback_hold_correct"] == config.session.feedback_hold_correct
+    assert data["feedback_hold_incorrect"] == config.session.feedback_hold_incorrect
     assert len(data["exercises"]) == config.session.length
     for ex in data["exercises"]:
         assert isinstance(ex["text"], str) and ex["text"]

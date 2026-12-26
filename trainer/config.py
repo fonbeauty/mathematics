@@ -21,6 +21,8 @@ class SessionConfig:
     table_length: int
     fast_length: int
     fast_addsub_max: int
+    feedback_hold_correct: float
+    feedback_hold_incorrect: float
 
 
 @dataclass(frozen=True)
@@ -67,7 +69,8 @@ def load_config(path: str) -> Config:
 def _load_session(raw, path: str) -> SessionConfig:
     if not isinstance(raw, dict) or "length" not in raw:
         raise ConfigError(
-            f"Конфиг {path}: секция session должна содержать length, table_length, fast_length и fast_addsub_max"
+            f"Конфиг {path}: секция session должна содержать length, table_length, fast_length, "
+            "fast_addsub_max, feedback_hold_correct и feedback_hold_incorrect"
         )
     length = raw["length"]
     if not isinstance(length, int) or isinstance(length, bool) or length < 1:
@@ -81,12 +84,25 @@ def _load_session(raw, path: str) -> SessionConfig:
     fast_addsub_max = raw.get("fast_addsub_max")
     if not isinstance(fast_addsub_max, int) or isinstance(fast_addsub_max, bool) or fast_addsub_max < 2:
         raise ConfigError(f"Конфиг {path}: session.fast_addsub_max должен быть целым числом >= 2, получено {fast_addsub_max!r}")
+    feedback_hold_correct = _load_feedback_hold(raw, "feedback_hold_correct", path)
+    feedback_hold_incorrect = _load_feedback_hold(raw, "feedback_hold_incorrect", path)
     return SessionConfig(
         length=length,
         table_length=table_length,
         fast_length=fast_length,
         fast_addsub_max=fast_addsub_max,
+        feedback_hold_correct=feedback_hold_correct,
+        feedback_hold_incorrect=feedback_hold_incorrect,
     )
+
+
+def _load_feedback_hold(raw, key: str, path: str) -> float:
+    value = raw.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+        raise ConfigError(
+            f"Конфиг {path}: session.{key} должен быть числом больше 0, получено {value!r}"
+        )
+    return float(value)
 
 
 def _load_levels(raw, path: str) -> dict[str, LevelConfig]:

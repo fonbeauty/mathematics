@@ -3,6 +3,8 @@ session:
   table_length: 20
   fast_length: 20
   fast_addsub_max: 200
+  feedback_hold_correct: 1.5
+  feedback_hold_incorrect: 1.5
 levels:
   easy:
     operations: ["+", "-"]

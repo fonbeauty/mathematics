@@ -66,7 +66,6 @@
     <input id="answer" type="text" inputmode="numeric" autocomplete="off">
     <div>
       <button id="check-btn">Проверить</button>
-      <button id="next-btn" class="hidden">Дальше</button>
     </div>
     <div id="feedback"></div>
   </div>
@@ -94,7 +93,6 @@ const exerciseEl = document.getElementById('exercise');
 const answerEl = document.getElementById('answer');
 const feedbackEl = document.getElementById('feedback');
 const checkBtn = document.getElementById('check-btn');
-const nextBtn = document.getElementById('next-btn');
 const summaryEl = document.getElementById('summary');
 const tableBtn = document.getElementById('table-btn');
 const fastBtn = document.getElementById('fast-btn');
@@ -111,6 +109,8 @@ let correctCount = 0;
 let checked = false;
 let currentMode = '';
 let sessionLog = [];
+let feedbackHold = { correct: 1.5, incorrect: 1.5 };
+let feedbackTimer = null;
 
 const NAME_STORAGE_KEY = 'trainer_name';
 nameEl.value = localStorage.getItem(NAME_STORAGE_KEY) || '';
@@ -144,20 +144,34 @@ function renderModeBar() {
 }
 
 async function startSession(mode) {
+  clearFeedbackTimer();
   currentMode = mode;
   renderModeBar();
   const query = mode ? `?mode=${mode}` : '';
   const response = await fetch(`/api/session${query}`, { method: 'POST' });
   const data = await response.json();
   exercises = data.exercises;
+  feedbackHold = {
+    correct: data.feedback_hold_correct,
+    incorrect: data.feedback_hold_incorrect,
+  };
   current = 0;
   correctCount = 0;
   sessionLog = [];
   solvedListEl.innerHTML = '';
+  feedbackEl.textContent = '';
+  feedbackEl.className = '';
   // высота таблицы известна до первой проверки: по строке на каждые 3 примера сессии
   solvedListEl.style.gridTemplateRows = `repeat(${Math.ceil(exercises.length / 3)}, 1.5em)`;
   show(sessionScreen);
   renderExercise();
+}
+
+function clearFeedbackTimer() {
+  if (feedbackTimer !== null) {
+    clearTimeout(feedbackTimer);
+    feedbackTimer = null;
+  }
 }
 
 function renderExercise() {
@@ -165,11 +179,8 @@ function renderExercise() {
   progressEl.textContent = `${current + 1} из ${exercises.length}`;
   exerciseEl.textContent = exercises[current].text;
   answerEl.value = '';
-  feedbackEl.textContent = '';
-  feedbackEl.className = '';
   answerEl.disabled = false;
   checkBtn.classList.remove('hidden');
-  nextBtn.classList.add('hidden');
   answerEl.focus();
 }
 
@@ -181,6 +192,7 @@ function renderSolvedList() {
 
 function checkAnswer() {
   if (checked) return;
+  clearFeedbackTimer();
   if (nameEl.value.trim() === '') {
     // Enter срабатывает и на неактивной кнопке — не пускаем проверку без имени
     updateNameState();
@@ -213,9 +225,20 @@ function checkAnswer() {
   }
   answerEl.disabled = true;
   checkBtn.classList.add('hidden');
-  nextBtn.classList.remove('hidden');
-  // фокус откладывается, чтобы то же нажатие Enter не активировало «Дальше»
-  setTimeout(() => nextBtn.focus(), 0);
+  const hold = (isCorrect ? feedbackHold.correct : feedbackHold.incorrect) * 1000;
+  if (current + 1 >= exercises.length) {
+    // последний пример: надпись держится своё время, письмо уходит параллельно, итог — после показа
+    sendResults();
+    feedbackTimer = setTimeout(showSummary, hold);
+  } else {
+    advance();
+    // надпись результата держится своё время уже поверх нового примера и затем гаснет
+    feedbackTimer = setTimeout(() => {
+      feedbackTimer = null;
+      feedbackEl.textContent = '';
+      feedbackEl.className = '';
+    }, hold);
+  }
 }
 
 async function sendResults() {
@@ -245,25 +268,24 @@ async function sendResults() {
   }
 }
 
-function nextExercise() {
+function advance() {
   current++;
-  if (current < exercises.length) {
-    renderExercise();
-  } else {
-    summaryEl.textContent = `${correctCount} из ${exercises.length} верно`;
-    show(summaryScreen);
-    sendResults();
-  }
+  renderExercise();
+}
+
+function showSummary() {
+  feedbackTimer = null;
+  summaryEl.textContent = `${correctCount} из ${exercises.length} верно`;
+  show(summaryScreen);
 }
 
 tableBtn.addEventListener('click', () => startSession('multiplication'));
 fastBtn.addEventListener('click', () => startSession('fast'));
 mainBtn.addEventListener('click', () => startSession(''));
 checkBtn.addEventListener('click', checkAnswer);
-nextBtn.addEventListener('click', nextExercise);
 document.getElementById('restart-btn').addEventListener('click', () => startSession(currentMode));
 answerEl.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') (checked ? nextExercise() : checkAnswer());
+  if (e.key === 'Enter') checkAnswer();
 });
 
 startSession('');

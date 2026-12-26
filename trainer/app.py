@@ -58,6 +58,8 @@ def start_session(mode: Literal["multiplication", "fast"] | None = None) -> JSON
     return JSONResponse(
         {
             "length": length,
+            "feedback_hold_correct": config.session.feedback_hold_correct,
+            "feedback_hold_incorrect": config.session.feedback_hold_incorrect,
             "exercises": [
                 {"text": ex.text, "answer": ex.answer} for ex in exercises
             ],
