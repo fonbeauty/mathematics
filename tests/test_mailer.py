@@ -4,6 +4,7 @@ from trainer import mailer
 from trainer.email_config import EmailConfig, SmtpConfig
 from trainer.mailer import (
     CORRECT_COLOR,
+    PARTIAL_COLOR,
     WRONG_COLOR,
     SendError,
     build_email_html,
@@ -81,6 +82,37 @@ def test_build_html_escapes_client_data():
     assert "<script>" not in html_body
     assert "&lt;b&gt;Ваня&lt;/b&gt; &amp; &lt;script&gt;" in html_body
     assert "2 &lt; 3" in html_body
+
+
+FRACTIONS_DETAILS = [
+    {"text": "1/2 + 1/4", "answered": "6/8", "expected": "3/4", "ok": True, "partial": True},
+    {"text": "1/2 ÷ 1/4", "answered": "2", "expected": "2", "ok": True},
+    {"text": "1/2 + 3/4", "answered": "5/6", "expected": "1 1/4", "ok": False},
+]
+
+
+def test_build_fractions_text_partial_counts_as_correct():
+    text = build_email_text("Ваня", "fractions", FRACTIONS_DETAILS)
+
+    assert "Дроби" in text
+    assert "Итог: 2 из 3 верно" in text  # частично верное посчитано как верное
+    assert "1) 1/2 + 1/4 — ответ: 6/8, правильно: 3/4 — частично верно" in text
+    assert "2) 1/2 ÷ 1/4 — ответ: 2, правильно: 2 — верно" in text
+    assert "3) 1/2 + 3/4 — ответ: 5/6, правильно: 1 1/4 — неверно" in text
+
+
+def test_build_fractions_html_partial_row_yellow():
+    html_body = build_email_html("Ваня", "fractions", FRACTIONS_DETAILS)
+
+    assert "Ваня — Дроби" in html_body
+    assert "Итог: 2 из 3 верно" in html_body
+    # частично верная строка жёлтая, между зелёной и красной
+    yellow_row_index = html_body.index(f'<tr style="color:{PARTIAL_COLOR};">')
+    green_row_index = html_body.index(f'<tr style="color:{CORRECT_COLOR};">')
+    red_row_index = html_body.index(f'<tr style="color:{WRONG_COLOR};">')
+    assert "6/8" in html_body and "1 1/4" in html_body
+    assert "частично верно" in html_body
+    assert yellow_row_index < green_row_index < red_row_index
 
 
 class FakeServerBase:

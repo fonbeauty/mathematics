@@ -41,6 +41,7 @@
   #feedback { font-size: 22px; margin: 16px 0; min-height: 30px; }
   .correct { color: #27ae60; }
   .wrong { color: #e74c3c; }
+  .partial { color: #f1c40f; }
   #solved-list {
     list-style: none; margin: 8px auto 0; padding: 0;
     font-size: 18px; text-align: center;
@@ -99,6 +100,7 @@
     <button id="main-btn">Основной режим</button>
     <button id="table-btn">Таблица умножения</button>
     <button id="fast-btn">Устный счёт</button>
+    <button id="fractions-btn">Дроби</button>
   </div>
 
   <div id="cat-debug"></div>
@@ -116,6 +118,7 @@ const summaryEl = document.getElementById('summary');
 const tableBtn = document.getElementById('table-btn');
 const fastBtn = document.getElementById('fast-btn');
 const mainBtn = document.getElementById('main-btn');
+const fractionsBtn = document.getElementById('fractions-btn');
 const modeLabel = document.getElementById('mode-label');
 const nameEl = document.getElementById('name');
 const nameWarning = document.getElementById('name-warning');
@@ -175,7 +178,7 @@ function show(screen) {
   screen.classList.remove('hidden');
 }
 
-const MODE_LABELS = { '': 'Основной режим', 'multiplication': 'Таблица умножения', 'fast': 'Устный счёт' };
+const MODE_LABELS = { '': 'Основной режим', 'multiplication': 'Таблица умножения', 'fast': 'Устный счёт', 'fractions': 'Дроби' };
 
 function pickCatStyle() {
   return CAT_STYLES[Math.floor(Math.random() * CAT_STYLES.length)];
@@ -226,6 +229,7 @@ function renderModeBar() {
   mainBtn.classList.toggle('pressed', currentMode === '');
   tableBtn.classList.toggle('pressed', currentMode === 'multiplication');
   fastBtn.classList.toggle('pressed', currentMode === 'fast');
+  fractionsBtn.classList.toggle('pressed', currentMode === 'fractions');
   modeLabel.textContent = MODE_LABELS[currentMode];
 }
 
@@ -275,8 +279,67 @@ function renderExercise() {
 
 function renderSolvedList() {
   solvedListEl.innerHTML = sessionLog
-    .map((entry) => `<li class="${entry.ok ? 'correct' : 'wrong'}">${entry.text} = ${entry.answered}</li>`)
+    .map((entry) => {
+      if (entry.ok && entry.partial) {
+        return `<li class="partial">${entry.text} = ${entry.answered} (${entry.partialHint})</li>`;
+      }
+      return `<li class="${entry.ok ? 'correct' : 'wrong'}">${entry.text} = ${entry.answered}</li>`;
+    })
     .join('');
+}
+
+// разбор ввода режима дробей: «2», «5/6» или смешанное «1 1/5» -> [числитель, знаменатель]
+function parseFraction(raw) {
+  const value = raw.replace(/\s+/g, ' ').trim();
+  if (/^-?\d+$/.test(value)) return [Number(value), 1];
+  const mixed = value.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+  if (mixed) {
+    const whole = Number(mixed[1]);
+    const num = Number(mixed[2]);
+    const den = Number(mixed[3]);
+    if (den === 0) return null;
+    return [whole * den + num, den];
+  }
+  const simple = value.match(/^(-?\d+)\/(\d+)$/);
+  if (simple) {
+    const num = Number(simple[1]);
+    const den = Number(simple[2]);
+    if (den === 0) return null;
+    return [num, den];
+  }
+  return null;
+}
+
+// каноническая форма правильного ответа: сокращённая дробь, неправильная — смешанным числом
+function canonicalFraction(num, den) {
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  if (den === 0) return null;
+  if (num % den === 0) return String(num / den);
+  const common = gcd(Math.abs(num), den);
+  num /= common;
+  den /= common;
+  const whole = Math.floor(num / den);
+  const remainder = num - whole * den;
+  if (whole === 0) return `${num}/${den}`;
+  return `${whole} ${remainder}/${den}`;
+}
+
+// проверка ответа режима дробей: ok/partial/hint по равенству дробей
+function checkFractionAnswer(raw, expected) {
+  const parsed = parseFraction(raw);
+  if (!parsed) return { invalid: true };
+  const [num, den] = parsed;
+  const [expNum, expDen] = parseFraction(expected);
+  const crossLeft = num * expDen;
+  const crossRight = expNum * den;
+  if (crossLeft !== crossRight) return { ok: false };
+  const canonical = canonicalFraction(num, den);
+  if (canonical === String(raw).replace(/\s+/g, ' ').trim()) return { ok: true };
+  // равно, но не канонически: чего именно не хватает
+  const hint = den === 1
+    ? 'можно сократить'
+    : (Math.abs(num) > den && !raw.includes(' ') ? 'нужно выделить целую часть' : 'можно сократить');
+  return { ok: true, partial: true, hint };
 }
 
 function checkAnswer() {
@@ -289,13 +352,62 @@ function checkAnswer() {
     return;
   }
   const raw = answerEl.value.trim();
+  const expected = exercises[current].answer;
+
+  if (currentMode === 'fractions') {
+    const result = checkFractionAnswer(raw, String(expected));
+    if (result.invalid) {
+      feedbackEl.textContent = 'Введите число или дробь вида 5/6';
+      feedbackEl.className = 'wrong';
+      return;
+    }
+    checked = true;
+    sessionLog.push({
+      text: exercises[current].text,
+      answered: raw,
+      expected: expected,
+      ok: result.ok,
+      partial: result.partial || false,
+      partialHint: result.hint || '',
+    });
+    renderSolvedList();
+    renderCat();
+    if (result.ok && !result.partial) {
+      correctCount++;
+      feedbackEl.textContent = 'Верно!';
+      feedbackEl.className = 'correct';
+    } else if (result.partial) {
+      correctCount++; // частично верное считается верным
+      feedbackEl.textContent = `Частично верно, ${result.hint}: ${expected}`;
+      feedbackEl.className = 'partial';
+    } else {
+      feedbackEl.textContent = `Неверно. Правильный ответ: ${expected}`;
+      feedbackEl.className = 'wrong';
+    }
+    answerEl.disabled = true;
+    checkBtn.classList.add('hidden');
+    const isCorrect = result.ok;
+    const hold = (isCorrect ? feedbackHold.correct : feedbackHold.incorrect) * 1000;
+    if (current + 1 >= exercises.length) {
+      sendResults();
+      feedbackTimer = setTimeout(showSummary, hold);
+    } else {
+      advance();
+      feedbackTimer = setTimeout(() => {
+        feedbackTimer = null;
+        feedbackEl.textContent = '';
+        feedbackEl.className = '';
+      }, hold);
+    }
+    return;
+  }
+
   if (raw === '' || !/^-?\d+$/.test(raw)) {
     feedbackEl.textContent = 'Введите число';
     feedbackEl.className = 'wrong';
     return;
   }
   checked = true;
-  const expected = exercises[current].answer;
   const isCorrect = Number(raw) === expected;
   sessionLog.push({
     text: exercises[current].text,
@@ -372,13 +484,29 @@ function showSummary() {
 tableBtn.addEventListener('click', () => startSession('multiplication'));
 fastBtn.addEventListener('click', () => startSession('fast'));
 mainBtn.addEventListener('click', () => startSession(''));
+fractionsBtn.addEventListener('click', () => startSession('fractions'));
 checkBtn.addEventListener('click', checkAnswer);
 document.getElementById('restart-btn').addEventListener('click', () => startSession(currentMode));
 answerEl.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') checkAnswer();
 });
 
-startSession('');
+// стартовый режим берётся из конфига (GET /api/config); при недоступности — основной
+async function boot() {
+  let startMode = '';
+  try {
+    const response = await fetch('/api/config');
+    const data = await response.json();
+    if (typeof data.start_mode === 'string' && data.start_mode !== 'main') {
+      startMode = data.start_mode;
+    }
+  } catch (e) {
+    startMode = '';
+  }
+  startSession(startMode);
+}
+
+boot();
 </script>
 </body>
 </html>

@@ -9,6 +9,7 @@ DEFAULT_CONFIG_PATH = "config.yaml"
 CONFIG_PATH_ENV_VAR = "TRAINER_CONFIG_PATH"
 
 VALID_OPERATIONS = {"+", "-", "*", "/"}
+VALID_START_MODES = ("main", "multiplication", "fast", "fractions")
 
 
 class ConfigError(Exception):
@@ -21,6 +22,7 @@ class SessionConfig:
     table_length: int
     fast_length: int
     fast_addsub_max: int
+    fractions_length: int
     feedback_hold_correct: float
     feedback_hold_incorrect: float
 
@@ -47,6 +49,7 @@ class Config:
     session: SessionConfig
     levels: dict[str, LevelConfig]
     active_level: str
+    start_mode: str
     cat: CatConfig
 
 
@@ -74,14 +77,21 @@ def load_config(path: str) -> Config:
         raise ConfigError(
             f"Конфиг {path}: active_level = {active_level!r} не входит в уровни {sorted(levels)}"
         )
-    return Config(session=session, levels=levels, active_level=active_level, cat=cat)
+    start_mode = raw.get("start_mode")
+    if start_mode not in VALID_START_MODES:
+        raise ConfigError(
+            f"Конфиг {path}: start_mode = {start_mode!r} должен быть одним из {list(VALID_START_MODES)}"
+        )
+    return Config(
+        session=session, levels=levels, active_level=active_level, start_mode=start_mode, cat=cat
+    )
 
 
 def _load_session(raw, path: str) -> SessionConfig:
     if not isinstance(raw, dict) or "length" not in raw:
         raise ConfigError(
             f"Конфиг {path}: секция session должна содержать length, table_length, fast_length, "
-            "fast_addsub_max, feedback_hold_correct и feedback_hold_incorrect"
+            "fast_addsub_max, fractions_length, feedback_hold_correct и feedback_hold_incorrect"
         )
     length = raw["length"]
     if not isinstance(length, int) or isinstance(length, bool) or length < 1:
@@ -95,6 +105,9 @@ def _load_session(raw, path: str) -> SessionConfig:
     fast_addsub_max = raw.get("fast_addsub_max")
     if not isinstance(fast_addsub_max, int) or isinstance(fast_addsub_max, bool) or fast_addsub_max < 2:
         raise ConfigError(f"Конфиг {path}: session.fast_addsub_max должен быть целым числом >= 2, получено {fast_addsub_max!r}")
+    fractions_length = raw.get("fractions_length")
+    if not isinstance(fractions_length, int) or isinstance(fractions_length, bool) or fractions_length < 1:
+        raise ConfigError(f"Конфиг {path}: session.fractions_length должен быть целым числом >= 1, получено {fractions_length!r}")
     feedback_hold_correct = _load_feedback_hold(raw, "feedback_hold_correct", path)
     feedback_hold_incorrect = _load_feedback_hold(raw, "feedback_hold_incorrect", path)
     return SessionConfig(
@@ -102,6 +115,7 @@ def _load_session(raw, path: str) -> SessionConfig:
         table_length=table_length,
         fast_length=fast_length,
         fast_addsub_max=fast_addsub_max,
+        fractions_length=fractions_length,
         feedback_hold_correct=feedback_hold_correct,
         feedback_hold_incorrect=feedback_hold_incorrect,
     )

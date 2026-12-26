@@ -10,11 +10,13 @@ MODE_LABELS = {
     "": "Основной режим",
     "multiplication": "Таблица умножения",
     "fast": "Устный счёт",
+    "fractions": "Дроби",
 }
 
 SMTP_TIMEOUT_SECONDS = 30
 CORRECT_COLOR = "#27ae60"
 WRONG_COLOR = "#e74c3c"
+PARTIAL_COLOR = "#f1c40f"
 
 
 class SendError(Exception):
@@ -27,7 +29,12 @@ def build_email_text(name: str, mode: str | None, details: list[dict]) -> str:
     correct = sum(1 for d in details if d["ok"])
     lines = [f"{name} — {label}", f"Итог: {correct} из {len(details)} верно", ""]
     for number, d in enumerate(details, start=1):
-        verdict = "верно" if d["ok"] else "неверно"
+        if d["ok"] and d.get("partial"):
+            verdict = "частично верно"
+        elif d["ok"]:
+            verdict = "верно"
+        else:
+            verdict = "неверно"
         lines.append(
             f"{number}) {d['text']} — ответ: {d['answered']}, "
             f"правильно: {d['expected']} — {verdict}"
@@ -36,14 +43,21 @@ def build_email_text(name: str, mode: str | None, details: list[dict]) -> str:
 
 
 def build_email_html(name: str, mode: str | None, details: list[dict]) -> str:
-    """Раскладка таблицей; верные строки зелёным, ошибочные красным."""
+    """Раскладка таблицей; верные строки зелёным, частично верные жёлтым, ошибочные красным."""
     label = MODE_LABELS.get(mode or "", "Основной режим")
     correct = sum(1 for d in details if d["ok"])
     e = html.escape
     rows = []
     for number, d in enumerate(details, start=1):
-        color = CORRECT_COLOR if d["ok"] else WRONG_COLOR
-        verdict = "верно" if d["ok"] else "неверно"
+        if d["ok"] and d.get("partial"):
+            color = PARTIAL_COLOR
+            verdict = "частично верно"
+        elif d["ok"]:
+            color = CORRECT_COLOR
+            verdict = "верно"
+        else:
+            color = WRONG_COLOR
+            verdict = "неверно"
         rows.append(
             f'<tr style="color:{color};">'
             f'<td style="padding:6px 14px 6px 0;">{number})</td>'

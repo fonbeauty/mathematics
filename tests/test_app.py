@@ -85,6 +85,35 @@ def test_session_rejects_unknown_mode(client):
     assert response.status_code == 422
 
 
+def test_session_in_fractions_mode_returns_fraction_exercises(client):
+    response = client.post("/api/session?mode=fractions")
+
+    assert response.status_code == 200
+    data = response.json()
+    config = load_config(config_path())
+    assert data["length"] == config.session.fractions_length
+    assert len(data["exercises"]) == config.session.fractions_length
+    seen = set()
+    for ex in data["exercises"]:
+        assert isinstance(ex["answer"], str)  # дробный ответ — строкой
+        a, op, b = ex["text"].split(" ")
+        n1, d1 = map(int, a.split("/"))
+        n2, d2 = map(int, b.split("/"))
+        assert 2 <= d1 <= 12 and 2 <= d2 <= 12
+        assert 1 <= n1 < d1 and 1 <= n2 < d2  # условия — правильные дроби
+        key = (op, min((n1, d1), (n2, d2)), max((n1, d1), (n2, d2))) if op in ("+", "×") else (op, (n1, d1), (n2, d2))
+        assert key not in seen  # повторов примеров нет
+        seen.add(key)
+
+
+def test_api_config_returns_start_mode(client):
+    response = client.get("/api/config")
+
+    assert response.status_code == 200
+    config = load_config(config_path())
+    assert response.json() == {"start_mode": config.start_mode}
+
+
 def test_index_returns_html(client):
     response = client.get("/")
 

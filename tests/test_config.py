@@ -10,6 +10,7 @@ session:
   table_length: 12
   fast_length: 20
   fast_addsub_max: 200
+  fractions_length: 18
   feedback_hold_correct: 1.5
   feedback_hold_incorrect: 1.5
 cat:
@@ -24,6 +25,7 @@ levels:
     min_operand: 10
     max_operand: 99
 active_level: easy
+start_mode: main
 """
 
 
@@ -40,9 +42,11 @@ def test_valid_config_loads(tmp_path):
     assert config.session.table_length == 12
     assert config.session.fast_length == 20
     assert config.session.fast_addsub_max == 200
+    assert config.session.fractions_length == 18
     assert config.session.feedback_hold_correct == 1.5
     assert config.session.feedback_hold_incorrect == 1.5
     assert config.active_level == "easy"
+    assert config.start_mode == "main"
     level = config.levels["easy"]
     assert level.operations == ("+", "-")
     assert level.min_operand == 10
@@ -202,7 +206,7 @@ def test_missing_fast_param_raises_with_clear_message(tmp_path, param):
         "  fast_addsub_max: 200",
     ]
     text = "\n".join(line for line in lines if not line.strip().startswith(param))
-    path = write_config(tmp_path, text + "\nlevels:\n  easy:\n    operations: [\"+\", \"-\"]\n    min_operand: 1\n    max_operand: 9\nactive_level: easy\n")
+    path = write_config(tmp_path, text + "\nlevels:\n  easy:\n    operations: [\"+\", \"-\"]\n    min_operand: 1\n    max_operand: 9\nactive_level: easy\nstart_mode: main\n")
 
     with pytest.raises(ConfigError) as exc_info:
         load_config(path)
@@ -264,6 +268,118 @@ def test_invalid_fast_addsub_max_raises_with_clear_message(tmp_path, bad_value):
     assert "fast_addsub_max" in str(exc_info.value)
 
 
+def test_missing_fractions_length_raises_with_clear_message(tmp_path):
+    path = write_config(
+        tmp_path,
+        """\
+        session:
+          length: 10
+          table_length: 10
+          fast_length: 20
+          fast_addsub_max: 200
+          feedback_hold_correct: 1.5
+          feedback_hold_incorrect: 1.5
+        levels:
+          easy:
+            operations: ["+", "-"]
+            min_operand: 1
+            max_operand: 9
+        active_level: easy
+        start_mode: main
+        """,
+    )
+
+    with pytest.raises(ConfigError) as exc_info:
+        load_config(path)
+
+    assert "fractions_length" in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    "bad_value", [0, -1, "20", 2.5, True]
+)
+def test_invalid_fractions_length_raises_with_clear_message(tmp_path, bad_value):
+    path = write_config(
+        tmp_path,
+        f"""\
+        session:
+          length: 10
+          table_length: 10
+          fast_length: 20
+          fast_addsub_max: 200
+          fractions_length: {bad_value!r}
+          feedback_hold_correct: 1.5
+          feedback_hold_incorrect: 1.5
+        levels:
+          easy:
+            operations: ["+", "-"]
+            min_operand: 1
+            max_operand: 9
+        active_level: easy
+        start_mode: main
+        """,
+    )
+
+    with pytest.raises(ConfigError) as exc_info:
+        load_config(path)
+
+    assert "fractions_length" in str(exc_info.value)
+
+
+def test_missing_start_mode_raises_with_clear_message(tmp_path):
+    path = write_config(
+        tmp_path,
+        VALID_CONFIG.replace("start_mode: main\n", ""),
+    )
+
+    with pytest.raises(ConfigError) as exc_info:
+        load_config(path)
+
+    assert "start_mode" in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    "bad_value", ["nonsense", "", 3, True, None]
+)
+def test_invalid_start_mode_raises_with_clear_message(tmp_path, bad_value):
+    path = write_config(
+        tmp_path,
+        f"""\
+        session:
+          length: 10
+          table_length: 10
+          fast_length: 20
+          fast_addsub_max: 200
+          fractions_length: 20
+          feedback_hold_correct: 1.5
+          feedback_hold_incorrect: 1.5
+        levels:
+          easy:
+            operations: ["+", "-"]
+            min_operand: 1
+            max_operand: 9
+        active_level: easy
+        start_mode: {bad_value!r}
+        """,
+    )
+
+    with pytest.raises(ConfigError) as exc_info:
+        load_config(path)
+
+    assert "start_mode" in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    "value", ["main", "multiplication", "fast", "fractions"]
+)
+def test_valid_start_modes_accepted(tmp_path, value):
+    path = write_config(tmp_path, VALID_CONFIG.replace("start_mode: main", f"start_mode: {value}"))
+
+    config = load_config(path)
+
+    assert config.start_mode == value
+
+
 def test_invalid_table_length_raises_with_clear_message(tmp_path):
     path = write_config(
         tmp_path,
@@ -295,6 +411,7 @@ def test_unknown_operation_raises_with_clear_message(tmp_path):
           table_length: 10
           fast_length: 20
           fast_addsub_max: 200
+          fractions_length: 20
           feedback_hold_correct: 1.5
           feedback_hold_incorrect: 1.5
         levels:
@@ -303,6 +420,7 @@ def test_unknown_operation_raises_with_clear_message(tmp_path):
             min_operand: 1
             max_operand: 9
         active_level: easy
+        start_mode: main
         """,
     )
 
@@ -321,11 +439,12 @@ def test_missing_feedback_hold_raises_with_clear_message(tmp_path, param):
         "  table_length: 10",
         "  fast_length: 20",
         "  fast_addsub_max: 200",
+        "  fractions_length: 20",
         "  feedback_hold_correct: 1.5",
         "  feedback_hold_incorrect: 1.5",
     ]
     text = "\n".join(line for line in lines if not line.strip().startswith(param))
-    path = write_config(tmp_path, text + "\nlevels:\n  easy:\n    operations: [\"+\", \"-\"]\n    min_operand: 1\n    max_operand: 9\nactive_level: easy\n")
+    path = write_config(tmp_path, text + "\nlevels:\n  easy:\n    operations: [\"+\", \"-\"]\n    min_operand: 1\n    max_operand: 9\nactive_level: easy\nstart_mode: main\n")
 
     with pytest.raises(ConfigError) as exc_info:
         load_config(path)
@@ -346,6 +465,7 @@ def test_invalid_feedback_hold_raises_with_clear_message(tmp_path, param, bad_va
           table_length: 10
           fast_length: 20
           fast_addsub_max: 200
+          fractions_length: 20
           feedback_hold_correct: {1.5 if param == "feedback_hold_incorrect" else bad_value!r}
           feedback_hold_incorrect: {1.5 if param == "feedback_hold_correct" else bad_value!r}
         levels:
@@ -354,6 +474,7 @@ def test_invalid_feedback_hold_raises_with_clear_message(tmp_path, param, bad_va
             min_operand: 1
             max_operand: 9
         active_level: easy
+        start_mode: main
         """,
     )
 
@@ -378,6 +499,7 @@ def test_feedback_hold_accepts_int_and_float(tmp_path, param, value, expected):
           table_length: 10
           fast_length: 20
           fast_addsub_max: 200
+          fractions_length: 20
           {param}: {value!r}
           {other}: 1.5
         cat:
@@ -392,6 +514,7 @@ def test_feedback_hold_accepts_int_and_float(tmp_path, param, value, expected):
             min_operand: 1
             max_operand: 9
         active_level: easy
+        start_mode: main
         """,
     )
 

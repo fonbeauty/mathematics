@@ -2,6 +2,7 @@
 
 import random
 from dataclasses import dataclass
+from math import gcd
 
 from trainer.config import Config, LevelConfig
 
@@ -193,3 +194,104 @@ def generate_fast_session(config: Config, rng: random.Random | None = None) -> l
                     keys[i] = key
                     break
     return [_fast_exercise(triple) for triple in triples]
+
+
+FRACTIONS_DENOMINATOR_MIN = 2
+FRACTIONS_DENOMINATOR_MAX = 12
+
+_FRACTION_KINDS = ("+", "-", "*", "/")
+
+
+@dataclass(frozen=True)
+class FractionsExercise:
+    text: str
+    answer: str
+
+
+def _random_proper_fraction(rng: random.Random) -> tuple[int, int]:
+    # правильная дробь в сокращённой записи: числитель взаимно прост со знаменателем
+    denominator = rng.randint(FRACTIONS_DENOMINATOR_MIN, FRACTIONS_DENOMINATOR_MAX)
+    numerator = rng.randint(1, denominator - 1)
+    while gcd(numerator, denominator) != 1:
+        numerator = rng.randint(1, denominator - 1)
+    return numerator, denominator
+
+
+def _canonical_fraction(numerator: int, denominator: int) -> str:
+    # каноническая запись: сокращение, неправильная — смешанным числом, целое — числом
+    if denominator == 1:
+        return str(numerator)
+    common = gcd(numerator, denominator)
+    numerator //= common
+    denominator //= common
+    if denominator == 1:
+        return str(numerator)
+    whole, remainder = divmod(numerator, denominator)
+    if whole == 0:
+        return f"{numerator}/{denominator}"
+    return f"{whole} {remainder}/{denominator}"
+
+
+def _fraction_key(op: str, a: tuple[int, int], b: tuple[int, int]) -> tuple:
+    # для «+» и «×» порядок дробей не значим, для «−» и «÷» — значим
+    if op in ("+", "*"):
+        return (op, min(a, b), max(a, b))
+    return (op, a, b)
+
+
+def _fractions_exercise(
+    op: str, a: tuple[int, int], b: tuple[int, int]
+) -> FractionsExercise:
+    (n1, d1), (n2, d2) = a, b
+    if op == "+":
+        num, den = n1 * d2 + n2 * d1, d1 * d2
+    elif op == "-":
+        num, den = n1 * d2 - n2 * d1, d1 * d2
+    elif op == "*":
+        num, den = n1 * n2, d1 * d2
+    else:
+        num, den = n1 * d2, d1 * n2
+    symbol = DISPLAY_SYMBOLS.get(op, op)
+    text = f"{n1}/{d1} {symbol} {n2}/{d2}"
+    return FractionsExercise(text=text, answer=_canonical_fraction(num, den))
+
+
+def generate_fractions_exercise(rng: random.Random) -> FractionsExercise:
+    op = rng.choice(_FRACTION_KINDS)
+    a = _random_proper_fraction(rng)
+    b = _random_proper_fraction(rng)
+    if op == "-":
+        # разность неотрицательна: дроби упорядочиваются по величине
+        if a[0] * b[1] < b[0] * a[1]:
+            a, b = b, a
+    return _fractions_exercise(op, a, b)
+
+
+def generate_fractions_session(
+    config: Config, rng: random.Random | None = None
+) -> list[FractionsExercise]:
+    rng = rng or random.Random()
+    exercises: list[FractionsExercise] = []
+    seen: set[tuple] = set()
+    for _ in range(config.session.fractions_length):
+        # после 100 неудачных попыток допускаем повтор — как в основном режиме
+        for _ in range(100):
+            exercise = generate_fractions_exercise(rng)
+            a, op, b = exercise.text.split(" ")
+            key = _fraction_key(op, _parse_fraction(a), _parse_fraction(b))
+            if key not in seen:
+                break
+        exercises.append(exercise)
+        seen.add(key)
+    return exercises
+
+
+def _parse_fraction(text: str) -> tuple[int, int]:
+    # разбирает и «5/6», и смешанное «1 1/5» — ключ уникальности по значению дроби
+    whole = 0
+    part = text
+    if " " in text:
+        whole_text, part = text.split(" ", 1)
+        whole = int(whole_text)
+    numerator, denominator = map(int, part.split("/"))
+    return (whole * denominator + numerator, denominator)

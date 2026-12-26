@@ -3,6 +3,7 @@ session:
   table_length: 20
   fast_length: 20
   fast_addsub_max: 200
+  fractions_length: 20
   feedback_hold_correct: 1.5
   feedback_hold_incorrect: 1.5
 cat:
@@ -21,3 +22,4 @@ levels:
     min_operand: 2
     max_operand: 100
 active_level: normal
+start_mode: main
