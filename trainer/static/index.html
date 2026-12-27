@@ -281,9 +281,12 @@ function renderSolvedList() {
   solvedListEl.innerHTML = sessionLog
     .map((entry) => {
       if (entry.ok && entry.partial) {
-        return `<li class="partial">${entry.text} = ${entry.answered} (${entry.partialHint})</li>`;
+        return `<li class="partial" title="Частично верно, ${entry.partialHint}: ${entry.expected}">${entry.text} = ${entry.answered}</li>`;
       }
-      return `<li class="${entry.ok ? 'correct' : 'wrong'}">${entry.text} = ${entry.answered}</li>`;
+      if (entry.ok) {
+        return `<li class="correct" title="Верно">${entry.text} = ${entry.answered}</li>`;
+      }
+      return `<li class="wrong" title="Правильный ответ: ${entry.expected}">${entry.text} = ${entry.answered}</li>`;
     })
     .join('');
 }
