@@ -18,7 +18,6 @@ cat:
   happy_min: 0.75
   neutral_min: 0.6
   sad_min: 0.45
-  crying_warmup_share: 0.3
 levels:
   easy:
     operations: ["+", "-"]
@@ -55,12 +54,11 @@ def test_valid_config_loads(tmp_path):
     assert config.cat.happy_min == 0.75
     assert config.cat.neutral_min == 0.6
     assert config.cat.sad_min == 0.45
-    assert config.cat.crying_warmup_share == 0.3
 
 
 @pytest.mark.parametrize(
     "param",
-    ["ecstatic_min", "happy_min", "neutral_min", "sad_min", "crying_warmup_share"],
+    ["ecstatic_min", "happy_min", "neutral_min", "sad_min"],
 )
 def test_missing_cat_param_raises_with_clear_message(tmp_path, param):
     lines = [
@@ -69,7 +67,6 @@ def test_missing_cat_param_raises_with_clear_message(tmp_path, param):
         "  happy_min: 0.75",
         "  neutral_min: 0.6",
         "  sad_min: 0.45",
-        "  crying_warmup_share: 0.3",
     ]
     text = "\n".join(line for line in lines if not line.strip().startswith(param))
     path = write_config(tmp_path, VALID_CONFIG + text + "\n")
@@ -98,7 +95,7 @@ def test_missing_cat_section_raises_with_clear_message(tmp_path):
 )
 @pytest.mark.parametrize(
     "param",
-    ["ecstatic_min", "happy_min", "neutral_min", "sad_min", "crying_warmup_share"],
+    ["ecstatic_min", "happy_min", "neutral_min", "sad_min"],
 )
 def test_invalid_cat_share_raises_with_clear_message(tmp_path, param, bad_value):
     lines = {
@@ -106,7 +103,6 @@ def test_invalid_cat_share_raises_with_clear_message(tmp_path, param, bad_value)
         "happy_min": "0.75",
         "neutral_min": "0.6",
         "sad_min": "0.45",
-        "crying_warmup_share": "0.3",
     }
     lines[param] = repr(bad_value)
     cat_text = "cat:\n" + "".join(f"  {key}: {value}\n" for key, value in lines.items())
@@ -133,7 +129,6 @@ def test_descending_threshold_order_enforced(tmp_path, overrides):
         "happy_min": "0.75",
         "neutral_min": "0.6",
         "sad_min": "0.45",
-        "crying_warmup_share": "0.3",
     }
     for key, value in overrides.items():
         lines[key] = value
@@ -151,8 +146,6 @@ def test_descending_threshold_order_enforced(tmp_path, overrides):
     [
         {"happy_min": "0.9"},  # равные пороги разрешены
         {"neutral_min": "0.9", "happy_min": "0.9", "sad_min": "0.9"},
-        {"crying_warmup_share": "0"},  # прогрев можно выключить
-        {"crying_warmup_share": "1"},  # прогрев можно растянуть на всю сессию
         {"ecstatic_min": "0.0", "happy_min": "0.0", "neutral_min": "0.0", "sad_min": "0.0"},
     ],
 )
@@ -162,7 +155,6 @@ def test_cat_edge_values_are_legal(tmp_path, overrides):
         "happy_min": "0.75",
         "neutral_min": "0.6",
         "sad_min": "0.45",
-        "crying_warmup_share": "0.3",
     }
     for key, value in overrides.items():
         lines[key] = value
@@ -507,7 +499,6 @@ def test_feedback_hold_accepts_int_and_float(tmp_path, param, value, expected):
           happy_min: 0.75
           neutral_min: 0.6
           sad_min: 0.45
-          crying_warmup_share: 0.3
         levels:
           easy:
             operations: ["+", "-"]

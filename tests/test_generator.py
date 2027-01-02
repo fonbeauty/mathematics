@@ -21,7 +21,6 @@ CAT = CatConfig(
     happy_min=0.75,
     neutral_min=0.6,
     sad_min=0.45,
-    crying_warmup_share=0.3,
 )
 CONFIG = Config(
     session=SessionConfig(

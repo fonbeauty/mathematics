@@ -82,7 +82,6 @@ def start_session(mode: Literal["multiplication", "fast", "fractions"] | None = 
                 "happy_min": config.cat.happy_min,
                 "neutral_min": config.cat.neutral_min,
                 "sad_min": config.cat.sad_min,
-                "crying_warmup_share": config.cat.crying_warmup_share,
             },
             "exercises": [
                 {"text": ex.text, "answer": ex.answer} for ex in exercises

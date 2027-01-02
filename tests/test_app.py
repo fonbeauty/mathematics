@@ -27,7 +27,6 @@ def test_start_session_returns_length_exercises_with_int_answers(client):
         "happy_min": config.cat.happy_min,
         "neutral_min": config.cat.neutral_min,
         "sad_min": config.cat.sad_min,
-        "crying_warmup_share": config.cat.crying_warmup_share,
     }
     assert len(data["exercises"]) == config.session.length
     for ex in data["exercises"]:

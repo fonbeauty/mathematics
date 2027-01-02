@@ -33,7 +33,6 @@ class CatConfig:
     happy_min: float
     neutral_min: float
     sad_min: float
-    crying_warmup_share: float
 
 
 @dataclass(frozen=True)
@@ -134,11 +133,11 @@ def _load_cat(raw, path: str) -> CatConfig:
     if not isinstance(raw, dict):
         raise ConfigError(
             f"Конфиг {path}: секция cat должна содержать ecstatic_min, happy_min, "
-            "neutral_min, sad_min и crying_warmup_share"
+            "neutral_min и sad_min"
         )
     shares = {
         key: _load_cat_share(raw, key, path)
-        for key in ("ecstatic_min", "happy_min", "neutral_min", "sad_min", "crying_warmup_share")
+        for key in ("ecstatic_min", "happy_min", "neutral_min", "sad_min")
     }
     if not (
         shares["ecstatic_min"]

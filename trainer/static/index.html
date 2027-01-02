@@ -137,7 +137,8 @@ let sessionLog = [];
 let feedbackHold = { correct: 1.5, incorrect: 1.5 };
 let feedbackTimer = null;
 let catStyle = 'line';
-let catThresholds = { ecstatic_min: 0.9, happy_min: 0.75, neutral_min: 0.6, sad_min: 0.45, crying_warmup_share: 0.3 };
+let catMoodLevel = 3;
+let catThresholds = { ecstatic_min: 0.9, happy_min: 0.75, neutral_min: 0.6, sad_min: 0.45 };
 
 const CAT_STYLES = ['line', 'neon', 'pixel'];
 // настроение -> номер в имени файла cat-<style>-mood-<N>-<mood>.svg
@@ -184,45 +185,51 @@ function pickCatStyle() {
   return CAT_STYLES[Math.floor(Math.random() * CAT_STYLES.length)];
 }
 
-function catMood() {
+// шаговое настроение сессии: 1 — экстаз (верх), 5 — слёзы (низ);
+// верный ответ — ступень вверх по шкале настроений (к 1), неверный — вниз (к 5), края держат
+function stepCatMood(ok) {
+  catMoodLevel = Math.min(5, Math.max(1, catMoodLevel + (ok ? -1 : 1)));
+  return catMoodLevel;
+}
+
+// итоговое настроение: лестница порогов по накопленной точности всей сессии
+function summaryCatMood() {
   const answered = sessionLog.length;
   if (answered === 0) return 3;
   const correct = sessionLog.filter((entry) => entry.ok).length;
   const acc = correct / answered;
-  const thresholds = catThresholds;
-  if (acc >= thresholds.ecstatic_min) return 1;
-  if (acc >= thresholds.happy_min) return 2;
-  if (acc >= thresholds.neutral_min) return 3;
-  if (acc >= thresholds.sad_min) return 4;
-  // прогрев слёз: пока отвечено меньше ceil(доля × длина сессии), слёзы заменяются грустью
-  const warmupBound = Math.ceil(thresholds.crying_warmup_share * exercises.length);
-  if (answered < warmupBound) return 4;
+  if (acc >= catThresholds.ecstatic_min) return 1;
+  if (acc >= catThresholds.happy_min) return 2;
+  if (acc >= catThresholds.neutral_min) return 3;
+  if (acc >= catThresholds.sad_min) return 4;
   return 5;
 }
 
 function renderCat() {
-  const mood = catMood();
+  const mood = catMoodLevel;
+  const summaryMood = summaryCatMood();
   const src = `/cats/cat-${catStyle}-mood-${mood}-${CAT_MOOD_NAMES[mood]}.svg`;
   const alt = `Котик: ${CAT_MOOD_LABELS[mood]}`;
+  const summarySrc = `/cats/cat-${catStyle}-mood-${summaryMood}-${CAT_MOOD_NAMES[summaryMood]}.svg`;
+  const summaryAlt = `Котик: ${CAT_MOOD_LABELS[summaryMood]}`;
   catImg.src = src;
   catImg.alt = alt;
-  catSummaryImg.src = src;
-  catSummaryImg.alt = alt;
-  renderCatDebug(mood);
+  catSummaryImg.src = summarySrc;
+  catSummaryImg.alt = summaryAlt;
+  renderCatDebug(mood, summaryMood);
 }
 
-function renderCatDebug(mood) {
+function renderCatDebug(mood, summaryMood) {
   const answered = sessionLog.length;
   const correct = sessionLog.filter((entry) => entry.ok).length;
   const acc = answered ? (correct / answered).toFixed(2) : '-';
-  const warmupBound = Math.ceil(catThresholds.crying_warmup_share * exercises.length);
   catDebugEl.textContent =
     `cat: style=${catStyle} mood=${mood}(${CAT_MOOD_LABELS[mood]}) ` +
     `answered=${answered} correct=${correct} acc=${acc} ` +
-    `length=${exercises.length} warmup=${warmupBound} ` +
+    `length=${exercises.length} ` +
     `thresholds=${catThresholds.ecstatic_min}/${catThresholds.happy_min}/` +
     `${catThresholds.neutral_min}/${catThresholds.sad_min} ` +
-    `warmup_share=${catThresholds.crying_warmup_share}`;
+    `summary_mood=${summaryMood}(${CAT_MOOD_LABELS[summaryMood]})`;
 }
 
 function renderModeBar() {
@@ -247,6 +254,7 @@ async function startSession(mode) {
   };
   if (data.cat) catThresholds = data.cat;
   catStyle = pickCatStyle();
+  catMoodLevel = 3;
   current = 0;
   correctCount = 0;
   sessionLog = [];
@@ -374,6 +382,7 @@ function checkAnswer() {
       partialHint: result.hint || '',
     });
     renderSolvedList();
+    stepCatMood(result.ok); // частично верное тоже поднимает настроение
     renderCat();
     if (result.ok && !result.partial) {
       correctCount++;
@@ -419,6 +428,7 @@ function checkAnswer() {
     ok: isCorrect,
   });
   renderSolvedList();
+  stepCatMood(isCorrect);
   renderCat();
   if (isCorrect) {
     correctCount++;
